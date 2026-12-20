@@ -32,7 +32,7 @@
 - **Top Folders**: Most active folders by heat
 - **Recent Activity**: Today, this week, this month breakdown
 
-**Access**: Ribbon icon 📊 or Command Palette → "Open Statistics"
+**Access**: Bar chart ribbon icon or Command Palette → "Open statistics"
 
 ---
 
@@ -45,7 +45,7 @@
 - Configurable list length (default: 20)
 - Auto-updates every 5 seconds
 
-**Access**: Ribbon icon 🔥 or Command Palette → "Open Popular Files"
+**Access**: Activity ribbon icon or Command Palette → "Open popular files"
 
 ---
 
@@ -58,7 +58,7 @@
 - Ranked by recent heat, not all-time
 - Perfect for finding current focus areas
 
-**Access**: Ribbon icon 🔥 or Command Palette → "Open Hot Files"
+**Access**: Flame ribbon icon or Command Palette → "Open hot files"
 
 ---
 
@@ -74,7 +74,7 @@
 
 **Access**: Command Palette → "Open Timeline"
 
-**Configure**: Settings → Ember → Archival Settings
+**Configure**: Settings → Ember → History snapshots
 
 ---
 
@@ -102,7 +102,7 @@
 
 **Switch Modes**:
 - Settings → Ember → Visualization Mode
-- Command Palette → "Cycle visualization mode" (Ctrl+Shift+V)
+- Command Palette → "Cycle visualization mode" (assign a hotkey in Settings → Hotkeys)
 
 **Applies To**:
 - File Explorer
@@ -179,7 +179,7 @@
 - Share data with team
 - Migrate to new device
 
-**Access**: Settings → Ember → Data Management
+**Access**: Settings → Ember → Export & import
 
 ---
 
@@ -205,6 +205,8 @@ Assign custom hotkeys in Settings → Hotkeys → Search "Ember"
 - `Ember: Toggle visual effects on/off` ✨
 
 ### Suggested Hotkeys
+Ember sets no default hotkeys. Some suggestions:
+
 | Command | Hotkey | Description |
 |---------|--------|-------------|
 | Toggle favorite | Ctrl+Shift+F | Quick favorite toggle |
@@ -248,7 +250,7 @@ Prevent certain files from accumulating heat:
 Right-click file → "Exclude from Ember tracking"
 
 ### Manage Exclusions
-Settings → Ember → Exclusions → Add/Edit/Remove rules
+Settings → Ember → Path / Glob pattern / Tag exclusions (add with **+**, toggle, delete)
 
 ---
 
@@ -272,64 +274,62 @@ Settings → Ember → Exclusions → Add/Edit/Remove rules
 
 ## Settings & Configuration
 
-**30+ settings organized into sections**:
+**All settings appear in Obsidian's settings search and take effect immediately.**
 
-### Storage & Data
+### Storage
 - Storage mode (JSON/Property/Both)
-- Auto-save frequency
+- Property name
 - Backup count
-- Retention policy
+
+### Property storage & Dataview
+- Migrate to / remove properties
+- Conflict strategy and resolution
+- Dataview query examples
 
 ### Heat Calculation
-- Metric weights (frequency, recency, succession, duration, edits)
+- Metric weights (frequency, recency, succession, duration, edits), with live total
 - Heat increments (open, edit, quick return)
-- Manual boost value
+- Favorite boost
 
-### Decay Settings
-- Decay rate (% per cycle)
+### Decay
 - Decay interval (minutes)
+- Decay rate (% per cycle)
 - Differential decay toggle
 - Pause for favorites toggle
-- Background decay toggle
+- Calculate decay while closed
 
 ### Visualization
-- Visualization mode (Standard/Emergence/Analytical)
-- Color customization (hot/cold colors)
-- Opacity control (0-100%)
-- Apply to: File Explorer, Tabs, Editor
+- Visualization mode (Minimal/Standard/Emergence/Analytical)
 - Animation toggle
-- Transition duration
-
-### Popular/Hot Files
-- Display count
-- Time window (Hot Files)
-- Minimum heat threshold
-- Show momentum indicators
-- Auto-update frequency
+- Visual opacity (10-100%)
+- Apply to: File Explorer, Tabs
+- Standard mode: hot/cold colors (color picker) and thresholds
 
 ### Exclusions
-- Manage all exclusion rules
-- Path, glob, and tag-based
-- Enable/disable individually
-- Exclusion stats
+- Path, glob, and tag lists
+- Add, enable/disable, delete
 
-### Archival
+### Interface
+- Status bar, ribbon icons, editor heat banner
+- Heat icons, colored text, flame effect
+- Popular files count, hot files time window
+- Context menus toggle
+
+### History snapshots
 - Enable/disable snapshots
 - Snapshot frequency (hourly/daily/weekly)
 - Retention days (default: 90)
 - Max snapshots (default: 100)
+- Create snapshot now, statistics
 
-### UI & Behavior
-- Status bar widget toggle
-- Ribbon icons toggle
-- Context menus toggle
-- Animations toggle
-- Debug logging toggle
+### Export & import
+- JSON and CSV export
+- JSON import (merge/replace/skip, optional backup)
 
 ### Advanced
-- Performance mode
-- Update debounce (ms)
 - Debug logging
+- Save delay
+- Reset to defaults (keeps heat data and exclusions)
 
 ---
 
@@ -387,8 +387,8 @@ Settings → Ember → Exclusions → Add/Edit/Remove rules
 - <3% CPU usage (active)
 - 99.95% data persistence reliability
 
-**Performance Mode**:
-Enable in Settings → Advanced → Performance Mode
+**Large vaults**:
+Increase Settings → Ember → Advanced → Save delay
 
 ---
 
@@ -400,7 +400,7 @@ Enable in Settings → Advanced → Performance Mode
 - Optional property storage for Dataview users
 
 ### Data Storage
-- Primary: `.obsidian/plugins/ember/heat-data.json`
+- Primary: `.obsidian/plugins/ember/data.json`
 - Optional: Frontmatter properties (`ember-heat`)
 - Automatic backups (keep last 3)
 - Data validation on load
@@ -417,25 +417,25 @@ Enable in Settings → Advanced → Performance Mode
 ## Quick Start Checklist
 
 ✅ **Installation**:
-1. Install Ember plugin
+1. Install Ember plugin (requires Obsidian 1.15+)
 2. Enable in Settings → Community Plugins
 
 ✅ **Basic Setup**:
-1. Check Settings → Ember → Visualization → Enable File Explorer & Tabs
+1. Check Settings → Ember → Visualization → Apply to file explorer & Apply to tabs
 2. Verify visualization mode is "Emergence" (default)
 3. Start using Obsidian normally - heat accumulates automatically
 
 ✅ **Explore Features**:
-1. Click 🔥 ribbon icon to view Popular Files
-2. Click 📊 ribbon icon to view Statistics
+1. Click the activity ribbon icon to view Popular Files
+2. Click the bar chart ribbon icon to view Statistics
 3. Try Command Palette (Ctrl/Cmd+P) → Search "Ember"
 4. Right-click files to access context menu
 
 ✅ **Customize** (optional):
-1. Settings → Ember → Adjust heat weights
-2. Settings → Ember → Customize colors
-3. Settings → Ember → Set up exclusions
-4. Settings → Ember → Enable archival
+1. Settings → Ember → Metric weights
+2. Settings → Ember → Standard mode → colors
+3. Settings → Ember → Exclusions
+4. Settings → Ember → History snapshots
 
 ✅ **Advanced** (when ready):
 1. Set up keyboard shortcuts (Settings → Hotkeys)
@@ -454,6 +454,4 @@ Enable in Settings → Advanced → Performance Mode
 
 ---
 
-**Status**: Phase 4 Complete (90%) - Production Ready
-**Version**: 1.0.0-beta
-**Last Updated**: 2025-11-16
+**Requires**: Obsidian 1.15+

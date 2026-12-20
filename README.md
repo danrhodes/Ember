@@ -23,6 +23,7 @@ Ember tracks how you interact with your notes and creates a beautiful visual rep
 - [Settings](#settings)
 - [Troubleshooting](#troubleshooting)
 - [FAQ](#faq)
+- [Development](#development)
 
 ---
 
@@ -44,20 +45,29 @@ Ember is an Obsidian plugin that tracks your note activity and visualizes it thr
 
 ## Installation
 
-### From Obsidian Community Plugins (Coming Soon)
+**Requires Obsidian 1.15 or later** (desktop and mobile).
+
+### From Obsidian Community Plugins
 
 1. Open Obsidian Settings
 2. Navigate to **Community Plugins**
 3. Click **Browse** and search for "Ember"
 4. Click **Install**, then **Enable**
 
-### Manual Installation (For Testing)
+### With BRAT (pre-release builds)
 
-1. Download the latest release from GitHub
-2. Extract `main.js`, `manifest.json`, and `styles.css`
-3. Copy to your vault's `.obsidian/plugins/ember/` folder
-4. Reload Obsidian
-5. Enable Ember in **Settings → Community Plugins**
+1. Install and enable the **BRAT** community plugin
+2. Command Palette → **BRAT: Add a beta plugin for testing**
+3. Enter this repository's GitHub path (`owner/Ember`) and choose **latest**
+
+BRAT checks for new releases when Obsidian starts.
+
+### Manual Installation
+
+1. Download `main.js`, `manifest.json`, and `styles.css` from the latest GitHub release
+2. Copy them to your vault's `.obsidian/plugins/ember/` folder
+3. Reload Obsidian
+4. Enable Ember in **Settings → Community Plugins**
 
 ---
 
@@ -72,8 +82,7 @@ Ember is an Obsidian plugin that tracks your note activity and visualizes it thr
    - Default mode is **Emergence** (beautiful gradient)
 3. **Start using Obsidian normally** - heat accumulates automatically!
 4. **Open views**:
-   - Click 🔥 ribbon icon → **Popular Files**
-   - Click 📊 ribbon icon → **Statistics Dashboard**
+   - Ribbon: **activity** icon → Popular Files, **flame** → Hot Files, **bar chart** → Statistics, **history** → Timeline
    - Use Command Palette (Ctrl/Cmd+P) → Search "Ember"
 
 ### First Steps
@@ -82,7 +91,7 @@ Ember is an Obsidian plugin that tracks your note activity and visualizes it thr
 - **Try the Popular Files view**: Find your most-accessed notes
 - **Mark a favorite**: Right-click any file → "★ Mark as favorite"
 - **Search for files**: Use the search box in Popular/Hot Files views
-- **Customize colors**: Settings → Ember → Visualization → Colors
+- **Customize colors**: Settings → Ember → Standard mode (shown when the visualization mode is Standard)
 
 ---
 
@@ -165,7 +174,7 @@ Comprehensive analytics for your entire vault:
 **Recent Activity:**
 - Files accessed today, this week, this month
 
-**Access**: Click 📊 ribbon icon or use Command Palette → "Open Statistics"
+**Access**: Click the bar chart ribbon icon or use Command Palette → "Open statistics"
 
 ---
 
@@ -186,7 +195,7 @@ Your most-accessed notes across all time:
 - **Batch Operations**: Favorite/unfavorite/reset multiple files
 - **Sort by**: Access count, heat score, last accessed
 
-**Access**: Click 🔥 ribbon icon or Command Palette → "Open Popular Files"
+**Access**: Click the activity ribbon icon or Command Palette → "Open popular files"
 
 ---
 
@@ -202,7 +211,7 @@ Recently active files showing current focus areas:
 - Ranked by recent heat, not all-time popularity
 - Perfect for tracking current projects
 
-**Access**: Click 🔥 ribbon icon or Command Palette → "Open Hot Files"
+**Access**: Click the flame ribbon icon or Command Palette → "Open hot files"
 
 ---
 
@@ -233,7 +242,7 @@ Navigate through historical heat data:
 - Recover from accidental heat resets
 - Track long-term usage patterns
 
-**Configure**: Settings → Ember → Archival Settings
+**Configure**: Settings → Ember → History snapshots
 
 **Access**: Command Palette → "Open Timeline"
 
@@ -241,7 +250,7 @@ Navigate through historical heat data:
 
 ### Visualization Modes
 
-Three modes to visualize your vault's heat:
+Four modes to visualize your vault's heat:
 
 #### Emergence Mode (Default) ✨
 
@@ -266,16 +275,19 @@ Three modes to visualize your vault's heat:
 
 **Best for**: Power users and pattern analysis
 
-- Multi-dimensional visualization
-- Compare folders and tags
-- Pattern detection
-- Density maps
-- Advanced analytics
+- Colors each file by its dominant activity pattern: frequency, recency, duration or edits
+- Font weight increases with overall heat
+
+#### Minimal Mode
+
+**Best for**: Accessibility and distraction-free vaults
+
+- No colors or icons, only a subtle opacity fade
+- Hot notes stay at full opacity; cold notes fade (never below 30%)
 
 **Switch Modes:**
 - Settings → Ember → Visualization Mode
-- Command Palette → "Cycle visualization mode"
-- Keyboard shortcut: Ctrl/Cmd+Shift+V
+- Command Palette → "Cycle visualization mode" (assign a hotkey in Settings → Hotkeys)
 
 **Applies To:**
 - File Explorer
@@ -283,9 +295,9 @@ Three modes to visualize your vault's heat:
 - Editor Background (subtle glow)
 
 **Customize:**
-- Hot/cold color selection
-- Threshold adjustments (top/bottom percentages)
-- Opacity controls (0-100%)
+- Hot/cold colors (color picker, Standard mode)
+- Threshold adjustments (top/bottom percentages, Standard mode)
+- Visual opacity (10-100%)
 - Animation toggle
 
 ---
@@ -415,7 +427,6 @@ Mark important files to keep them hot:
 **How to Favorite:**
 - Right-click file → "★ Mark as favorite"
 - Command Palette → "Toggle favorite for current file"
-- Keyboard shortcut: Ctrl/Cmd+Shift+F
 - Batch operations (multiple files at once)
 
 **Use Cases:**
@@ -426,7 +437,7 @@ Mark important files to keep them hot:
 - Index notes
 - Important resources
 
-**Configure**: Settings → Ember → Favorites
+**Configure**: Settings → Ember → Heat increments → **Favorite boost**, and Decay → **Pause decay for favorites**
 
 ---
 
@@ -455,8 +466,8 @@ Wildcard matching:
 Frontmatter tags:
 - Example: `#archive` excludes files with archive tag
 - Example: `#template` excludes templates
-- Works with array and string tag formats
-- Supports with or without `#` prefix
+- Works with every frontmatter tag format (list, comma- or space-separated)
+- Supports with or without `#` prefix; matching is case-insensitive, like Obsidian tags
 
 #### Quick Exclude
 
@@ -464,12 +475,12 @@ Right-click any file → "👁️ Exclude from Ember tracking"
 
 #### Manage Exclusions
 
-Settings → Ember → Exclusions → Add/Edit/Remove rules
+Settings → Ember → Path / Glob pattern / Tag exclusions
 
-Each rule can be:
-- Enabled/disabled individually
-- Edited or deleted
-- Shows count of excluded files
+- Click **+** on a list to add a rule (the path dialog can pick an existing folder or note)
+- Toggle a rule to enable or disable it
+- Delete a rule with its delete button or Backspace
+- Duplicate rules are rejected
 
 ---
 
@@ -492,8 +503,8 @@ Save and restore your heat data:
 
 - Import previously exported data
 - Validates data structure before import
-- Merges with existing data (preserves newer data)
-- Automatic backup created before import
+- Choose a strategy: **Merge** (keep higher heat, add new), **Replace** (clear and import), or **Skip** (only add new files)
+- Optional backup before import (on by default)
 
 #### Use Cases
 
@@ -503,7 +514,7 @@ Save and restore your heat data:
 - **Migrate** to new device
 - **Archive** historical snapshots
 
-**Access**: Settings → Ember → Data Management → Export/Import
+**Access**: Settings → Ember → Export & import
 
 ---
 
@@ -533,6 +544,8 @@ Assign custom hotkeys in **Settings → Hotkeys → Search "Ember"**
 
 ### Suggested Hotkey Assignments
 
+Ember sets no default hotkeys. Some suggestions:
+
 | Command | Suggested Hotkey | Description |
 |---------|------------------|-------------|
 | Toggle favorite | `Ctrl+Shift+F` | Quick favorite toggle |
@@ -554,100 +567,89 @@ Right-click any file in File Explorer:
 
 ## Settings
 
-Ember provides 30+ settings organized into logical sections:
+All Ember settings appear in Obsidian's settings search: type "decay", "exclusion" or "snapshot" in the settings search box. Changes take effect immediately, without reloading.
 
-### Storage & Data
+### Storage
 
-- **Storage Mode**: JSON only (default), Property only, or Both
-- **Property Name**: Frontmatter property name (default: `ember-heat`)
-- **Backup Count**: Number of backups to keep (default: 3)
-- **Retention Policy**: Years to keep data, archive settings
-- **Auto-cleanup**: Remove deleted files automatically
+- **Storage mode**: JSON only (default), Frontmatter properties only, or Both
+- **Property name**: Frontmatter property for the heat score (default: `ember-heat`)
+- **Number of backups**: Heat-data backups to keep (default: 3)
 
-### Heat Calculation
+### Property storage & Dataview
 
-**Metric Weights** (should sum to 100):
+- **Migrate to properties** / **Remove all properties** (asks for confirmation)
+- **Conflict strategy** and **Resolve conflicts** (when a storage mode uses properties)
+- Dataview query examples using your property name
+
+### Metric weights
+
+Should add up to 100; the total is shown live.
 - Frequency: 30% - Total access count
 - Recency: 40% - Recent access weighted higher
-- Succession: 10% - Repeated quick access
+- Succession: 10% - Quick returns to the same file
 - Duration: 15% - Time spent in note
 - Edits: 5% - Modification activity
 
-**Heat Increments:**
-- File Open: +5 (default)
-- File Edit: +10 (default)
-- Quick Return: +3 (default)
-- Quick Return Window: 5 minutes (default)
+### Heat increments
 
-**Manual Boost:**
-- Favorite Boost Value: +50 (default)
+- File open: +5 (default)
+- File edit: +10 (default)
+- Quick return (within 5 minutes): +3 (default)
+- Favorite boost: +50 (default)
 
-### Decay Settings
+### Decay
 
-- **Decay Rate**: Percentage lost per cycle (default: 5%)
-- **Decay Interval**: How often decay occurs (default: 30 minutes)
-- **Differential Decay**: Higher heat decays faster (ON by default)
-- **Differential Multiplier**: Multiplier for high heat (default: 2x)
-- **Pause for Favorites**: Prevent favorites from cooling (ON by default)
-- **Background Decay**: Calculate even when closed (ON by default)
+- **Decay interval**: How often decay runs (default: 30 min)
+- **Decay rate**: Share of heat removed per cycle (default: 5%)
+- **Differential decay**: Hot files cool faster (on by default)
+- **Pause decay for favorites** (on by default)
+- **Calculate decay while closed** (on by default)
 
 ### Visualization
 
-- **Visualization Mode**: Standard, Emergence, or Analytical
-- **Enable Animations**: Smooth transitions (ON by default)
-- **Transition Duration**: Animation speed (default: 300ms)
-- **Opacity**: Visual intensity 0-100% (default: 70%)
+- **Visualization mode**: Minimal, Standard, Emergence (default), or Analytical
+- **Enable animations** (on by default)
+- **Visual opacity**: Strength of heat bars and glows (default: 70%)
+- **Apply to file explorer** / **Apply to tabs** (on by default)
 
-**Standard Mode:**
-- Hot Color (default: red #dc2626)
-- Cold Color (default: blue #3b82f6)
-- Hot Threshold (top X%, default: 20%)
-- Cold Threshold (bottom X%, default: 20%)
-- Neutral Uncolored (hide middle range)
-
-**Emergence Mode:**
-- Gradient Type: Rainbow or Custom
-- Custom Color Stops (5 colors)
-- Clustering Enabled
-- Density Calculation
-
-**Apply To:**
-- File Explorer (ON by default)
-- Tab Headers (ON by default)
-
-### Popular/Hot Files Views
-
-- **Display Count**: Number of files to show (default: 20)
-- **Hot Files Time Window**: Recent activity period (default: 7 days)
-- **Show Status Bar**: Display widget (ON by default)
-- **Show Ribbon Icons**: Display sidebar icons (ON by default)
+**Standard mode** (shown when Standard is selected):
+- Hot color (default: red #dc2626) and Cold color (default: blue #3b82f6)
+- Hot threshold (top X%, default: 20%) and Cold threshold (bottom X%, default: 20%)
 
 ### Exclusions
 
-- **Manage Rules**: Add/edit/remove exclusions
-- Path-based, Glob patterns, Tag-based
-- Enable/disable individually
-- View exclusion stats
+- Separate lists for path, glob pattern, and tag exclusions
+- Add with **+**, toggle each rule, delete with the delete button or Backspace
 
-### Archival (Timeline)
+### Interface
 
-- **Enable**: Turn on snapshot archival
-- **Snapshot Frequency**: Hourly, Daily, or Weekly
-- **Retention Days**: How long to keep (default: 90)
-- **Max Snapshots**: Maximum to store (default: 100)
+- **Show status bar** (on)
+- **Show ribbon icons** (on)
+- **Show heat in editor**: Heat banner under the note title (off)
+- **Use heat icons** (on) and **Color text with icons** (on)
+- **Flame effect for max heat** (on)
+- **Popular files count** (default: 20)
+- **Hot files time window** (default: 7 days)
+- **Enable context menus** (on)
 
-### UI & Behavior
+### History snapshots
 
-- **Status Bar Widget**: Show current file heat (ON)
-- **Ribbon Icons**: Display sidebar icons (ON)
-- **Context Menus**: Enable right-click options (ON)
-- **Animations**: Smooth effects (ON)
+- **Enable snapshots** (off by default)
+- **Snapshot frequency**: Hourly, Daily, or Weekly
+- **Retention period** (default: 90 days)
+- **Maximum snapshots** (default: 100)
+- **Create snapshot now**, plus snapshot statistics
+
+### Export & import
+
+- Export to JSON or CSV
+- Import from JSON with a Merge / Replace / Skip strategy and optional backup
 
 ### Advanced
 
-- **Performance Mode**: Reduce update frequency for large vaults
-- **Debug Logging**: Show detailed logs (OFF by default)
-- **Update Debounce**: Delay before updates (default: 5000ms)
+- **Debug logging** (off by default)
+- **Save delay**: Wait after activity before saving heat data (default: 5 s)
+- **Reset to defaults**: Resets every setting; heat data and exclusion rules are kept (asks for confirmation)
 
 ---
 
@@ -673,9 +675,9 @@ Ember provides 30+ settings organized into logical sections:
 ### Timeline shows no snapshots
 
 **Solution:**
-1. Enable archival: Settings → Ember → Archival Settings
+1. Enable snapshots: Settings → Ember → History snapshots → **Enable snapshots**
 2. Set snapshot frequency (daily recommended)
-3. Wait for first snapshot to be created
+3. The first snapshot is created right away; or use **Create snapshot now**
 
 ### Search isn't finding files
 
@@ -696,7 +698,7 @@ Ember provides 30+ settings organized into logical sections:
 ### Heat decaying too fast/slow
 
 **Adjust:**
-- Settings → Ember → Decay Settings
+- Settings → Ember → Decay
 - **Slower**: Lower decay rate (try 3%)
 - **Faster**: Higher decay rate (try 10%)
 - **Less frequent**: Increase interval (try 60 min)
@@ -717,8 +719,7 @@ A: No. Ember is optimized for vaults with 10,000+ notes:
 - Lazy data loading
 
 **For large vaults (5,000+ files):**
-- Enable Performance Mode: Settings → Advanced
-- Increase update debounce to 10000ms
+- Increase **Save delay** to 10 s: Settings → Ember → Advanced
 - Reduce Popular/Hot Files display count to 10-15
 - Use exclusion rules for template folders, archives
 
@@ -731,26 +732,26 @@ A: No. Ember is optimized for vaults with 10,000+ notes:
 
 **Q: Does Ember modify my notes?**
 
-A: No. Default storage is JSON file (`.obsidian/plugins/ember/heat-data.json`). Notes are never modified unless you enable Property Storage mode.
+A: No. By default, heat data is stored in the plugin's own data file (`.obsidian/plugins/ember/data.json`). Notes are never modified unless you choose a storage mode that uses frontmatter properties.
 
 **Q: How do I backup my heat data?**
 
 A: Three options:
-1. Export via Settings → Ember → Export
-2. Copy `.obsidian/plugins/ember/heat-data.json` manually
+1. Export via Settings → Ember → Export & import
+2. Copy `.obsidian/plugins/ember/data.json` manually (it holds both settings and heat data)
 3. Enable snapshot archival for automatic historical backups
 
 **Q: How do I reset all heat data?**
 
-A: Two approaches:
-1. Batch reset: Popular Files → Batch Operations → Select All → Reset Heat
-2. Delete data file: Close Obsidian → Delete `.obsidian/plugins/ember/heat-data.json` → Reopen
+A: Batch reset: Popular Files → Batch Operations → Select All → Reset Heat.
+
+(**Reset to defaults** in Settings → Advanced resets settings only; it keeps heat data.)
 
 **Q: Can I transfer heat data to another vault?**
 
 A: Yes! Export from source vault, import into destination:
-- Export: Settings → Ember → Export
-- Import: Settings → Ember → Import (in destination vault)
+- Export: Settings → Ember → Export & import → **Export JSON**
+- Import: Settings → Ember → Export & import → **Import JSON** (in destination vault)
 
 ### Features
 
@@ -762,14 +763,13 @@ A:
 
 **Q: Can I customize the colors?**
 
-A: Yes! Settings → Ember → Visualization → Color customization
+A: Yes. Switch to Standard mode, then Settings → Ember → Standard mode → Hot color / Cold color
 
 **Q: How do I exclude template files?**
 
-A: Settings → Ember → Exclusions → Add rule:
-- Type: Glob
+A: Settings → Ember → Glob pattern exclusions → **+**:
 - Pattern: `Templates/**/*.md`
-- Enable the rule
+- Or add `Templates/` under Path exclusions
 
 **Q: Can I see heat for a specific file?**
 
@@ -787,6 +787,23 @@ Or check the Status Bar widget at the bottom
 
 ---
 
+## Development
+
+Requires Node.js 22.22+ (or 24.15+ / 26+).
+
+```bash
+npm ci          # install dependencies
+npm run dev     # rebuild main.js on every change
+npm run build   # type-check and build main.js
+npm run lint    # eslint-plugin-obsidianmd rules
+```
+
+Copy `main.js`, `manifest.json` and `styles.css` into a test vault's `.obsidian/plugins/ember/` folder to try a build.
+
+**Releasing:** `npm version <x.y.z>` updates `package.json`, `manifest.json` and `versions.json` and creates a matching tag. Pushing the tag runs the release workflow, which builds, lints, attests and publishes `main.js`, `manifest.json` and `styles.css` as a GitHub release.
+
+---
+
 ## License
 
 MIT License - See [LICENSE](LICENSE) file for details
@@ -797,8 +814,8 @@ MIT License - See [LICENSE](LICENSE) file for details
 
 ![Completion](https://img.shields.io/badge/status-stable-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Obsidian](https://img.shields.io/badge/obsidian-0.15.0%2B-purple)
-![TypeScript](https://img.shields.io/badge/typescript-5.0%2B-blue)
+![Obsidian](https://img.shields.io/badge/obsidian-1.15.0%2B-purple)
+![TypeScript](https://img.shields.io/badge/typescript-5.9-blue)
 ![Features](https://img.shields.io/badge/features-40%2B-blue)
 
 **Ember is feature-complete, extensively tested, and production-ready.**
