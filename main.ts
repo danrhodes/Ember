@@ -1,5 +1,5 @@
 import { Plugin, TFile, Menu, Notice, MarkdownView } from 'obsidian';
-import { EmberSettings, DEFAULT_SETTINGS, VisualizationMode } from './types';
+import { EmberSettings, DEFAULT_SETTINGS, VisualizationMode, EmberPluginData } from './types';
 import { HeatManager } from './managers/heat-manager';
 import { MetricsManager } from './managers/metrics-manager';
 import { DecayManager } from './managers/decay-manager';
@@ -293,9 +293,9 @@ export default class EmberPlugin extends Plugin {
 	}
 
 	async loadSettings() {
-		const savedData = await this.loadData();
+		const savedData = (await this.loadData()) as EmberPluginData | null;
 		// Extract settings from the data object (data.json contains both settings and heatData)
-		const savedSettings = savedData?.settings;
+		const savedSettings = savedData?.settings ?? {};
 		this.settings = this.deepMerge(DEFAULT_SETTINGS, savedSettings);
 	}
 
@@ -343,7 +343,7 @@ export default class EmberPlugin extends Plugin {
 
 	async saveSettings() {
 		// Load existing data to preserve heatData
-		const existingData = await this.loadData() || {};
+		const existingData = ((await this.loadData()) as EmberPluginData | null) ?? {};
 		// Save settings while preserving heatData
 		await this.saveData({
 			...existingData,

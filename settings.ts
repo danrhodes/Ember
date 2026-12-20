@@ -248,12 +248,6 @@ export class EmberSettingTab extends PluginSettingTab {
 			cls: 'ember-weight-sum',
 			text: this.getWeightSumText()
 		});
-		this.weightSumEl.setCssProps({
-			padding: '8px',
-			marginBottom: '16px',
-			borderRadius: '4px',
-			backgroundColor: 'var(--background-secondary)'
-		});
 
 		new Setting(containerEl)
 			.setName('Frequency weight')
@@ -674,7 +668,7 @@ export class EmberSettingTab extends PluginSettingTab {
 	/**
 	 * Add a new exclusion rule
 	 */
-	private addNewExclusion(containerEl: HTMLElement, type: 'path' | 'glob' | 'tag'): void {
+	private addNewExclusion(_containerEl: HTMLElement, type: 'path' | 'glob' | 'tag'): void {
 		const modal = new ExclusionModal(this.app, type, (pattern: string) => {
 			if (pattern) {
 				this.plugin.settings.exclusionRules.push({

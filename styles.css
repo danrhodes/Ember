@@ -1821,3 +1821,18 @@ button:active {
 		justify-content: flex-start;
 	}
 }
+
+/* ===== Inline styles moved to CSS (scorecard cleanup) ===== */
+/* File-tree heat icon: color comes from --ember-icon-color set per element */
+.ember-tree-heat-icon {
+	color: var(--ember-icon-color);
+	margin-right: 4px;
+}
+
+/* Settings: weight sum indicator */
+.ember-weight-sum {
+	padding: 8px;
+	margin-bottom: 16px;
+	border-radius: 4px;
+	background-color: var(--background-secondary);
+}

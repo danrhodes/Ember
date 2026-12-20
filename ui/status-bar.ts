@@ -69,11 +69,11 @@ export class StatusBarWidget {
 	 */
 	update(): void {
 		if (!this.settings.showStatusBar) {
-			this.statusBarItem.setCssProps({ display: 'none' });
+			this.statusBarItem.hide();
 			return;
 		}
 
-		this.statusBarItem.setCssProps({ display: '' });
+		this.statusBarItem.show();
 
 		// Get current file
 		const activeFile = this.plugin.app.workspace.getActiveFile();
@@ -243,7 +243,7 @@ export class StatusBarWidget {
 		notice.className = 'notice ember-heat-notice ember-monospace-notice';
 		notice.textContent = info;
 
-		document.body.appendChild(notice);
+		activeDocument.body.appendChild(notice);
 
 		window.setTimeout(() => {
 			notice.remove();

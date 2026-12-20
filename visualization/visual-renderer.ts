@@ -228,9 +228,9 @@ export class VisualRenderer {
 
 		// Create icon element
 		const iconEl = createSpan();
-		iconEl.addClass('ember-heat-icon');
+		iconEl.addClasses(['ember-heat-icon', 'ember-tree-heat-icon']);
 		iconEl.textContent = icon;
-		iconEl.setCssProps({ 'color': color, 'margin-right': '4px' });
+		iconEl.setCssProps({ '--ember-icon-color': color });
 		iconEl.setAttribute('title', `Heat: ${Math.round(heatScore)} (${heatLevel})`);
 
 		// Insert icon at the beginning of the tree item

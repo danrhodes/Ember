@@ -37,7 +37,7 @@ export class PropertyStorageManager {
 				return null;
 			}
 
-			const propertyValue = cache.frontmatter[this.settings.propertyName];
+			const propertyValue: unknown = cache.frontmatter[this.settings.propertyName];
 
 			// Handle different property formats
 			if (typeof propertyValue === 'number') {
@@ -61,7 +61,7 @@ export class PropertyStorageManager {
 	 */
 	async writeToProperty(file: TFile, heatScore: number): Promise<boolean> {
 		try {
-			await this.plugin.app.fileManager.processFrontMatter(file, (frontmatter) => {
+			await this.plugin.app.fileManager.processFrontMatter(file, (frontmatter: Record<string, unknown>) => {
 				// Round to 2 decimal places for cleaner display
 				frontmatter[this.settings.propertyName] = Math.round(heatScore * 100) / 100;
 			});
@@ -78,7 +78,7 @@ export class PropertyStorageManager {
 	 */
 	async removeFromProperty(file: TFile): Promise<boolean> {
 		try {
-			await this.plugin.app.fileManager.processFrontMatter(file, (frontmatter) => {
+			await this.plugin.app.fileManager.processFrontMatter(file, (frontmatter: Record<string, unknown>) => {
 				delete frontmatter[this.settings.propertyName];
 			});
 			return true;
@@ -169,7 +169,7 @@ export class PropertyStorageManager {
 
 			// Add small delay to avoid overwhelming the system
 			if (markdownFiles.length > 100 && stats.success % 50 === 0) {
-				await new Promise(resolve => setTimeout(resolve, 100));
+				await new Promise(resolve => window.setTimeout(resolve, 100));
 			}
 		}
 
@@ -211,7 +211,7 @@ export class PropertyStorageManager {
 
 			// Add small delay to avoid overwhelming the system
 			if (markdownFiles.length > 100 && stats.success % 50 === 0) {
-				await new Promise(resolve => setTimeout(resolve, 100));
+				await new Promise(resolve => window.setTimeout(resolve, 100));
 			}
 		}
 

@@ -1,5 +1,5 @@
 import { Plugin, Notice } from 'obsidian';
-import { HeatData, HeatDataStore, BackupMetadata, EmberSettings } from '../types';
+import { HeatData, HeatDataStore, BackupMetadata, EmberSettings, EmberPluginData } from '../types';
 import { HeatManager } from '../managers/heat-manager';
 
 /**
@@ -35,7 +35,7 @@ export class DataStore {
 	 */
 	async load(): Promise<boolean> {
 		try {
-			const data = await this.plugin.loadData();
+			const data = (await this.plugin.loadData()) as EmberPluginData | null;
 
 			if (!data || !data.heatData) {
 				if (this.settings.debugLogging) {
@@ -54,7 +54,7 @@ export class DataStore {
 
 			// Convert plain objects back to Map
 			const heatMap = new Map<string, HeatData>();
-			const store: HeatDataStore = data.heatData;
+			const store = data.heatData;
 
 			for (const [path, heatData] of Object.entries(store.files)) {
 				heatMap.set(path, heatData);
@@ -124,7 +124,7 @@ export class DataStore {
 			};
 
 			// Load existing data to preserve settings
-			const existingData = await this.plugin.loadData() || {};
+			const existingData = ((await this.plugin.loadData()) as EmberPluginData | null) ?? {};
 			// Save heatData while preserving settings
 			await this.plugin.saveData({
 				...existingData,
@@ -184,7 +184,7 @@ export class DataStore {
 			}
 
 			// Get existing heat data
-			const currentData = await this.plugin.loadData();
+			const currentData = (await this.plugin.loadData()) as EmberPluginData | null;
 			if (!currentData || !currentData.heatData) return;
 
 			// Create backup filename with timestamp
@@ -271,7 +271,7 @@ export class DataStore {
 	 * @param data - Data to validate
 	 * @returns True if valid, false otherwise
 	 */
-	private validateData(data: unknown): boolean {
+	private validateData(data: unknown): data is HeatDataStore {
 		if (!data || typeof data !== 'object') return false;
 
 		const record = data as Record<string, unknown>;
@@ -337,7 +337,7 @@ export class DataStore {
 	 */
 	async importData(jsonData: string): Promise<boolean> {
 		try {
-			const data = JSON.parse(jsonData);
+			const data: unknown = JSON.parse(jsonData);
 
 			if (!this.validateData(data)) {
 				new Notice('Ember: invalid import data format');
@@ -350,7 +350,7 @@ export class DataStore {
 			// Convert to Map
 			const heatMap = new Map<string, HeatData>();
 			for (const [path, heatData] of Object.entries(data.files)) {
-				heatMap.set(path, heatData as HeatData);
+				heatMap.set(path, heatData);
 			}
 
 			// Load into heat manager

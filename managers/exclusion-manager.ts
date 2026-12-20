@@ -147,7 +147,7 @@ export class ExclusionManager {
 		}
 
 		// Get tags from frontmatter
-		const frontmatterTags = cache.frontmatter.tags;
+		const frontmatterTags: unknown = cache.frontmatter.tags;
 
 		if (!frontmatterTags) {
 			return false;

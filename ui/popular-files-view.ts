@@ -512,7 +512,7 @@ export class PopularFilesView extends ItemView {
 	/**
 	 * Clear all filters
 	 */
-	private clearAllFilters(container: HTMLElement): void {
+	private clearAllFilters(_container: HTMLElement): void {
 		this.filterState = {
 			folderPath: '',
 			heatMin: 0,

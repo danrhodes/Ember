@@ -181,7 +181,7 @@ export class ArchivalManager {
 		try {
 			const dataPath = `${this.plugin.manifest.dir}/${this.SNAPSHOTS_FILE}`;
 			const data = await this.plugin.app.vault.adapter.read(dataPath);
-			const parsed = JSON.parse(data);
+			const parsed = JSON.parse(data) as unknown[];
 
 			// Convert plain objects back to Maps
 			this.snapshots = parsed.map((s: unknown) => {

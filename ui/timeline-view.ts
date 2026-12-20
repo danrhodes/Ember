@@ -140,7 +140,7 @@ export class TimelineView extends ItemView {
 		header.createEl('h4', { text: 'Heat timeline' });
 
 		this.historyIndicator = header.createDiv({ cls: 'ember-history-indicator' });
-		this.historyIndicator.setCssStyles({ display: 'none' });
+		this.historyIndicator.hide();
 		this.historyIndicator.createSpan({ text: 'Viewing history' });
 
 		const subtitle = header.createDiv({ cls: 'ember-panel-subtitle' });
@@ -270,10 +270,10 @@ export class TimelineView extends ItemView {
 		// Update date display
 		if (snapshot.date === 'Current') {
 			this.dateDisplay.textContent = 'Current';
-			this.historyIndicator.setCssStyles({ display: 'none' });
+			this.historyIndicator.hide();
 		} else {
 			this.dateDisplay.textContent = this.formatDateLong(snapshot.timestamp);
-			this.historyIndicator.setCssStyles({ display: 'block' });
+			this.historyIndicator.show();
 		}
 
 		// Update slider position
@@ -356,7 +356,7 @@ export class TimelineView extends ItemView {
 		container: HTMLElement,
 		label: string,
 		value: string,
-		icon: string
+		_icon: string
 	): void {
 		const card = container.createDiv({ cls: 'ember-stat-card' });
 

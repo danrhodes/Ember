@@ -210,7 +210,7 @@ export class StatisticsView extends ItemView {
 		const oneDay = 24 * 60 * 60 * 1000;
 		const days = 7;
 
-		const dailyActivity = new Array(days).fill(0);
+		const dailyActivity = new Array<number>(days).fill(0);
 		const dailyLabels: string[] = [];
 
 		// Generate labels (last 7 days)
@@ -508,7 +508,7 @@ export class StatisticsView extends ItemView {
 		section.createEl('h3', { text: 'Peak activity times' });
 
 		// Group activity by hour of day (0-23)
-		const hourlyActivity = new Array(24).fill(0);
+		const hourlyActivity = new Array<number>(24).fill(0);
 
 		allHeatData.forEach(data => {
 			const date = new Date(data.metrics.lastAccessed);
