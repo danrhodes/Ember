@@ -19,6 +19,8 @@ export class DecayManager {
 	private heatManager: HeatManager;
 	private dataStore: DataStore;
 	private decayIntervalId: number | null = null;
+	/** Interval (minutes) the running scheduler was started with */
+	private activeIntervalMinutes: number | null = null;
 	private lastDecayTime: number;
 
 	constructor(
@@ -49,6 +51,7 @@ export class DecayManager {
 		this.decayIntervalId = window.setInterval(() => {
 			this.performDecay();
 		}, intervalMs);
+		this.activeIntervalMinutes = this.settings.decayInterval;
 
 		// Register with Obsidian to ensure cleanup
 		this.plugin.registerInterval(this.decayIntervalId);
@@ -61,6 +64,7 @@ export class DecayManager {
 		if (this.decayIntervalId !== null) {
 			window.clearInterval(this.decayIntervalId);
 			this.decayIntervalId = null;
+			this.activeIntervalMinutes = null;
 		}
 
 		// Save last decay time for next session
@@ -193,7 +197,10 @@ export class DecayManager {
 	 * @param settings - New settings object
 	 */
 	updateSettings(settings: EmberSettings): void {
-		const intervalChanged = settings.decayInterval !== this.settings.decayInterval;
+		// Compare against the interval the scheduler is actually running with.
+		// The settings object is shared and mutated in place, so comparing
+		// against this.settings would never detect a change.
+		const intervalChanged = settings.decayInterval !== this.activeIntervalMinutes;
 
 		this.settings = settings;
 

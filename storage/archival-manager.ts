@@ -43,6 +43,7 @@ export class ArchivalManager {
 	private settings: EmberSettings;
 	private heatManager: HeatManager;
 	private snapshotInterval: number | null = null;
+	private scheduledFrequency: 'hourly' | 'daily' | 'weekly' | null = null;
 	private snapshots: HeatSnapshot[] = [];
 	private readonly SNAPSHOTS_FILE = 'heat-snapshots.json';
 
@@ -73,6 +74,7 @@ export class ArchivalManager {
 			window.clearInterval(this.snapshotInterval);
 			this.snapshotInterval = null;
 		}
+		this.scheduledFrequency = null;
 	}
 
 	/**
@@ -96,6 +98,7 @@ export class ArchivalManager {
 		this.snapshotInterval = window.setInterval(() => {
 			void this.createSnapshot();
 		}, intervalMs);
+		this.scheduledFrequency = this.settings.archival.snapshotFrequency;
 	}
 
 	/**
@@ -424,8 +427,10 @@ export class ArchivalManager {
 	 * Update settings and restart scheduling if needed
 	 */
 	async updateSettings(settings: EmberSettings): Promise<void> {
-		const wasEnabled = this.settings.archival.enabled;
-		const oldFrequency = this.settings.archival.snapshotFrequency;
+		// Compare against what is actually scheduled. The settings object is
+		// shared and mutated in place, so this.settings already holds the new values.
+		const wasEnabled = this.snapshotInterval !== null;
+		const oldFrequency = this.scheduledFrequency;
 
 		this.settings = settings;
 

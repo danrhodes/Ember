@@ -1836,3 +1836,16 @@ button:active {
 	border-radius: 4px;
 	background-color: var(--background-secondary);
 }
+
+/* "Enable animations" turned off: stop Ember's animations and transitions */
+body.ember-no-animations [class*="ember-"],
+body.ember-no-animations [class*="ember-"]::before,
+body.ember-no-animations [class*="ember-"]::after {
+	animation: none !important;
+	transition: none !important;
+}
+
+/* Keep the loading spinner moving so it still reads as "busy" */
+body.ember-no-animations .ember-loading-spinner {
+	animation: ember-spin 1s linear infinite !important;
+}

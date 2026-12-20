@@ -25,7 +25,6 @@ export class EventHandler {
 	// Debouncing state
 	private eventQueue: Map<string, number> = new Map();
 	private debounceTimer: number | null = null;
-	private readonly DEBOUNCE_MS: number;
 
 	// Session tracking
 	private currentFile: string | null = null;
@@ -43,7 +42,6 @@ export class EventHandler {
 		this.metricsManager = metricsManager;
 		this.exclusionManager = exclusionManager;
 		this.dataStore = dataStore;
-		this.DEBOUNCE_MS = settings.updateDebounce;
 	}
 
 	/**
@@ -251,7 +249,7 @@ export class EventHandler {
 		this.debounceTimer = window.setTimeout(() => {
 			void this.dataStore.save();
 			this.debounceTimer = null;
-		}, this.DEBOUNCE_MS);
+		}, this.settings.updateDebounce); // read live so setting changes apply without reload
 	}
 
 	/**
