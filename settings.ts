@@ -106,7 +106,6 @@ export class EmberSettingTab extends PluginSettingTab {
 			.addSlider(slider => slider
 				.setLimits(1, 10, 1)
 				.setValue(this.plugin.settings.backupCount)
-				.setDynamicTooltip()
 				.onChange((value) => {
 					this.plugin.settings.backupCount = value;
 					void this.plugin.saveSettings();
@@ -152,7 +151,7 @@ export class EmberSettingTab extends PluginSettingTab {
 			.addButton(button => button
 				.setButtonText('Remove all')
 				.setIcon('trash')
-				.setWarning()
+				.setDestructive()
 				.onClick(() => {
 					const propManager = this.plugin.getPropertyStorageManager();
 					void propManager.removeAllProperties(true).then(() => {
@@ -255,7 +254,6 @@ export class EmberSettingTab extends PluginSettingTab {
 			.addSlider(slider => slider
 				.setLimits(0, 100, 5)
 				.setValue(this.plugin.settings.metricWeights.frequency)
-				.setDynamicTooltip()
 				.onChange((value) => {
 					this.plugin.settings.metricWeights.frequency = value;
 					void this.plugin.saveSettings();
@@ -269,7 +267,6 @@ export class EmberSettingTab extends PluginSettingTab {
 			.addSlider(slider => slider
 				.setLimits(0, 100, 5)
 				.setValue(this.plugin.settings.metricWeights.recency)
-				.setDynamicTooltip()
 				.onChange((value) => {
 					this.plugin.settings.metricWeights.recency = value;
 					void this.plugin.saveSettings();
@@ -283,7 +280,6 @@ export class EmberSettingTab extends PluginSettingTab {
 			.addSlider(slider => slider
 				.setLimits(0, 100, 5)
 				.setValue(this.plugin.settings.metricWeights.succession)
-				.setDynamicTooltip()
 				.onChange((value) => {
 					this.plugin.settings.metricWeights.succession = value;
 					void this.plugin.saveSettings();
@@ -297,7 +293,6 @@ export class EmberSettingTab extends PluginSettingTab {
 			.addSlider(slider => slider
 				.setLimits(0, 100, 5)
 				.setValue(this.plugin.settings.metricWeights.duration)
-				.setDynamicTooltip()
 				.onChange((value) => {
 					this.plugin.settings.metricWeights.duration = value;
 					void this.plugin.saveSettings();
@@ -311,7 +306,6 @@ export class EmberSettingTab extends PluginSettingTab {
 			.addSlider(slider => slider
 				.setLimits(0, 100, 5)
 				.setValue(this.plugin.settings.metricWeights.edits)
-				.setDynamicTooltip()
 				.onChange((value) => {
 					this.plugin.settings.metricWeights.edits = value;
 					void this.plugin.saveSettings();
@@ -329,7 +323,6 @@ export class EmberSettingTab extends PluginSettingTab {
 			.addSlider(slider => slider
 				.setLimits(1, 20, 1)
 				.setValue(this.plugin.settings.heatIncrements.fileOpen)
-				.setDynamicTooltip()
 				.onChange((value) => {
 					this.plugin.settings.heatIncrements.fileOpen = value;
 					void this.plugin.saveSettings();
@@ -342,7 +335,6 @@ export class EmberSettingTab extends PluginSettingTab {
 			.addSlider(slider => slider
 				.setLimits(1, 30, 1)
 				.setValue(this.plugin.settings.heatIncrements.fileEdit)
-				.setDynamicTooltip()
 				.onChange((value) => {
 					this.plugin.settings.heatIncrements.fileEdit = value;
 					void this.plugin.saveSettings();
@@ -355,7 +347,6 @@ export class EmberSettingTab extends PluginSettingTab {
 			.addSlider(slider => slider
 				.setLimits(1, 10, 1)
 				.setValue(this.plugin.settings.heatIncrements.quickReturn)
-				.setDynamicTooltip()
 				.onChange((value) => {
 					this.plugin.settings.heatIncrements.quickReturn = value;
 					void this.plugin.saveSettings();
@@ -368,7 +359,6 @@ export class EmberSettingTab extends PluginSettingTab {
 			.addSlider(slider => slider
 				.setLimits(10, 100, 5)
 				.setValue(this.plugin.settings.manualBoostValue)
-				.setDynamicTooltip()
 				.onChange((value) => {
 					this.plugin.settings.manualBoostValue = value;
 					void this.plugin.saveSettings();
@@ -390,7 +380,6 @@ export class EmberSettingTab extends PluginSettingTab {
 			.addSlider(slider => slider
 				.setLimits(5, 120, 5)
 				.setValue(this.plugin.settings.decayInterval)
-				.setDynamicTooltip()
 				.onChange((value) => {
 					this.plugin.settings.decayInterval = value;
 					void this.plugin.saveSettings();
@@ -403,7 +392,6 @@ export class EmberSettingTab extends PluginSettingTab {
 			.addSlider(slider => slider
 				.setLimits(1, 20, 1)
 				.setValue(this.plugin.settings.decayRate)
-				.setDynamicTooltip()
 				.onChange((value) => {
 					this.plugin.settings.decayRate = value;
 					void this.plugin.saveSettings();
@@ -519,7 +507,6 @@ export class EmberSettingTab extends PluginSettingTab {
 			.addSlider(slider => slider
 				.setLimits(1, 50, 1)
 				.setValue(this.plugin.settings.standardMode.hotThreshold)
-				.setDynamicTooltip()
 				.onChange((value) => {
 					this.plugin.settings.standardMode.hotThreshold = value;
 					void this.plugin.saveSettings();
@@ -532,7 +519,6 @@ export class EmberSettingTab extends PluginSettingTab {
 			.addSlider(slider => slider
 				.setLimits(1, 50, 1)
 				.setValue(this.plugin.settings.standardMode.coldThreshold)
-				.setDynamicTooltip()
 				.onChange((value) => {
 					this.plugin.settings.standardMode.coldThreshold = value;
 					void this.plugin.saveSettings();
@@ -764,7 +750,6 @@ export class EmberSettingTab extends PluginSettingTab {
 			.addSlider(slider => slider
 				.setLimits(5, 50, 5)
 				.setValue(this.plugin.settings.popularFilesCount)
-				.setDynamicTooltip()
 				.onChange((value) => {
 					this.plugin.settings.popularFilesCount = value;
 					void this.plugin.saveSettings();
@@ -777,7 +762,6 @@ export class EmberSettingTab extends PluginSettingTab {
 			.addSlider(slider => slider
 				.setLimits(1, 30, 1)
 				.setValue(this.plugin.settings.hotFilesTimeWindow)
-				.setDynamicTooltip()
 				.onChange((value) => {
 					this.plugin.settings.hotFilesTimeWindow = value;
 					void this.plugin.saveSettings();
@@ -790,7 +774,6 @@ export class EmberSettingTab extends PluginSettingTab {
 			.addSlider(slider => slider
 				.setLimits(10, 100, 5)
 				.setValue(this.plugin.settings.opacity)
-				.setDynamicTooltip()
 				.onChange((value) => {
 					this.plugin.settings.opacity = value;
 					void this.plugin.saveSettings();
@@ -853,7 +836,6 @@ export class EmberSettingTab extends PluginSettingTab {
 			.addSlider(slider => slider
 				.setLimits(7, 365, 7)
 				.setValue(this.plugin.settings.archival.retentionDays)
-				.setDynamicTooltip()
 				.onChange((value) => {
 					this.plugin.settings.archival.retentionDays = value;
 					void this.plugin.saveSettings();
@@ -866,7 +848,6 @@ export class EmberSettingTab extends PluginSettingTab {
 			.addSlider(slider => slider
 				.setLimits(10, 500, 10)
 				.setValue(this.plugin.settings.archival.maxSnapshots)
-				.setDynamicTooltip()
 				.onChange((value) => {
 					this.plugin.settings.archival.maxSnapshots = value;
 					void this.plugin.saveSettings();
@@ -1099,7 +1080,6 @@ export class EmberSettingTab extends PluginSettingTab {
 			.addSlider(slider => slider
 				.setLimits(1000, 10000, 1000)
 				.setValue(this.plugin.settings.updateDebounce)
-				.setDynamicTooltip()
 				.onChange((value) => {
 					this.plugin.settings.updateDebounce = value;
 					void this.plugin.saveSettings();
@@ -1112,7 +1092,7 @@ export class EmberSettingTab extends PluginSettingTab {
 			.setDesc('Reset all settings to default values')
 			.addButton(button => button
 				.setButtonText('Reset')
-				.setWarning()
+				.setDestructive()
 				.onClick(() => {
 					// TODO: Implement reset functionality
 					new Notice('Reset functionality will be added in phase 1.13');
