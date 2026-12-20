@@ -1,4 +1,4 @@
-import { App, TFile } from 'obsidian';
+import { App, TFile, parseFrontMatterTags } from 'obsidian';
 import { EmberSettings, ExclusionRule } from '../types';
 
 /**
@@ -146,36 +146,16 @@ export class ExclusionManager {
 			return false;
 		}
 
-		// Get tags from frontmatter
-		const frontmatterTags: unknown = cache.frontmatter.tags;
-
-		if (!frontmatterTags) {
+		// parseFrontMatterTags handles every YAML form (list, comma- or
+		// space-separated string, tag/tags keys) and returns tags with '#'.
+		const tags = parseFrontMatterTags(cache.frontmatter);
+		if (!tags) {
 			return false;
 		}
 
-		// Normalize tag pattern (remove # if present)
-		const normalizedPattern = tagPattern.startsWith('#') ? tagPattern.slice(1) : tagPattern;
-
-		// Handle array of tags
-		if (Array.isArray(frontmatterTags)) {
-			return frontmatterTags.some(tag => {
-				const normalizedTag = typeof tag === 'string'
-					? (tag.startsWith('#') ? tag.slice(1) : tag)
-					: String(tag);
-				return normalizedTag === normalizedPattern;
-			});
-		}
-
-		// Handle string (single tag or comma-separated)
-		if (typeof frontmatterTags === 'string') {
-			const tags = frontmatterTags.split(',').map(t => t.trim());
-			return tags.some(tag => {
-				const normalizedTag = tag.startsWith('#') ? tag.slice(1) : tag;
-				return normalizedTag === normalizedPattern;
-			});
-		}
-
-		return false;
+		// Obsidian tags are case-insensitive; compare without '#'
+		const normalizedPattern = tagPattern.replace(/^#/, '').toLowerCase();
+		return tags.some(tag => tag.replace(/^#/, '').toLowerCase() === normalizedPattern);
 	}
 
 	/**

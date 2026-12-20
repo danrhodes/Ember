@@ -1,1120 +1,856 @@
-import { App, PluginSettingTab, Setting, Notice, Modal, TFolder } from 'obsidian';
+import {
+	App,
+	Debouncer,
+	Modal,
+	Notice,
+	PluginSettingTab,
+	Setting,
+	SettingDefinition,
+	SettingDefinitionItem,
+	SettingGroupItem,
+	TFolder,
+	debounce
+} from 'obsidian';
 import EmberPlugin from './main';
-import { StorageMode, VisualizationMode } from './types';
+import { DEFAULT_SETTINGS, ExclusionRule, StorageMode, VisualizationMode } from './types';
+
+type ExclusionType = ExclusionRule['type'];
+type ImportStrategy = 'replace' | 'merge' | 'skip';
+
+const EXCLUSION_TYPES: { type: ExclusionType; heading: string; desc: string }[] = [
+	{ type: 'path', heading: 'Path exclusions', desc: 'Exact file or folder paths.' },
+	{ type: 'glob', heading: 'Glob pattern exclusions', desc: 'Examples: *.md, drafts/**, **/*.tmp' },
+	{ type: 'tag', heading: 'Tag exclusions', desc: 'Exclude files with specific frontmatter tags.' }
+];
 
 /**
  * EmberSettingTab
  *
- * Comprehensive settings interface for the Ember plugin
- * Organized into sections:
- * - Storage Settings
- * - Heat Calculation Settings
- * - Decay Settings
- * - Visualization Settings
- * - Exclusion Management
- * - UI Customization
- * - Advanced Settings
+ * Declarative settings (Obsidian 1.13+ getSettingDefinitions API), so every
+ * setting is indexed by Obsidian's settings search.
+ *
+ * Control keys are dotted paths into EmberPlugin.settings, e.g.
+ * "metricWeights.frequency" or "archival.enabled".
  */
 export class EmberSettingTab extends PluginSettingTab {
 	plugin: EmberPlugin;
-	private weightSumEl: HTMLElement | null = null;
+
+	/** Row that shows the metric weight total; updated live as sliders move */
+	private weightSumSetting: Setting | null = null;
+
+	/** Import options are per-import choices, not persisted settings */
+	private importStrategy: ImportStrategy = 'merge';
+	private backupBeforeImport = true;
+
+	/**
+	 * Slider changes fire on every step. Settings are updated in memory right
+	 * away; the save (which rewrites data.json and notifies every manager) is
+	 * debounced and flushed when the settings tab closes.
+	 */
+	private readonly saveSoon: Debouncer<[], void> = debounce(
+		() => { void this.plugin.saveSettings(); },
+		400,
+		true
+	);
 
 	constructor(app: App, plugin: EmberPlugin) {
 		super(app, plugin);
 		this.plugin = plugin;
 	}
 
-	display(): void {
-		const { containerEl } = this;
-		containerEl.empty();
-
-		containerEl.createEl('p', {
-			text: 'Configure heat tracking, visualization, and behavior.',
-			cls: 'setting-item-description'
-		});
-
-		// Storage Settings
-		this.addStorageSettings(containerEl);
-
-		// Property Storage (Phase 3)
-		this.addPropertyStorageSettings(containerEl);
-
-		// Heat Calculation Settings
-		this.addHeatCalculationSettings(containerEl);
-
-		// Decay Settings
-		this.addDecaySettings(containerEl);
-
-		// Visualization Settings
-		this.addVisualizationSettings(containerEl);
-
-		// Exclusion Management
-		this.addExclusionSettings(containerEl);
-
-		// UI Customization
-		this.addUISettings(containerEl);
-
-		// Data Archival (Phase 3)
-		this.addArchivalSettings(containerEl);
-
-		// Export/Import (Phase 3)
-		this.addExportImportSettings(containerEl);
-
-		// Advanced Settings
-		this.addAdvancedSettings(containerEl);
+	hide(): void {
+		this.saveSoon.run();
+		super.hide();
 	}
 
-	/**
-	 * Storage Settings Section
-	 */
-	private addStorageSettings(containerEl: HTMLElement): void {
-		new Setting(containerEl)
-			.setName('Storage')
-			.setHeading();
+	// ===== Control value plumbing =====
 
-		new Setting(containerEl)
-			.setName('Storage mode')
-			.setDesc('Where to store heat data (JSON recommended)')
-			.addDropdown(dropdown => dropdown
-				.addOptions({
-					[StorageMode.JSON_ONLY]: 'JSON only (recommended)',
-					[StorageMode.PROPERTY_ONLY]: 'Frontmatter properties only',
-					[StorageMode.BOTH]: 'Both JSON and properties'
-				})
-				.setValue(this.plugin.settings.storageMode)
-				.onChange((value) => {
-					this.plugin.settings.storageMode = value as StorageMode;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Property name')
-			.setDesc('Name of frontmatter property (if using property storage)')
-			.addText(text => text
-				.setPlaceholder('Ember-heat')
-				.setValue(this.plugin.settings.propertyName)
-				.onChange((value) => {
-					this.plugin.settings.propertyName = value || 'ember-heat';
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Number of backups')
-			.setDesc('How many backup files to keep (1-10)')
-			.addSlider(slider => slider
-				.setLimits(1, 10, 1)
-				.setValue(this.plugin.settings.backupCount)
-				.onChange((value) => {
-					this.plugin.settings.backupCount = value;
-					void this.plugin.saveSettings();
-				})
-			);
+	getControlValue(key: string): unknown {
+		let node: unknown = this.plugin.settings;
+		for (const part of key.split('.')) {
+			if (node === null || typeof node !== 'object') return undefined;
+			node = (node as Record<string, unknown>)[part];
+		}
+		return node;
 	}
 
-	/**
-	 * Property Storage Settings Section (Phase 3)
-	 */
-	private addPropertyStorageSettings(containerEl: HTMLElement): void {
-		new Setting(containerEl)
-			.setName('Property storage & dataview integration')
-			.setHeading();
+	setControlValue(key: string, value: unknown): void {
+		const parts = key.split('.');
+		const last = parts.pop();
+		if (!last) return;
 
-		containerEl.createEl('p', {
-			text: 'Store heat data in frontmatter properties for dataview queries. Manage migration and sync between JSON and properties.',
-			cls: 'setting-item-description'
-		});
+		let node = this.plugin.settings as unknown as Record<string, unknown>;
+		for (const part of parts) {
+			const next = node[part];
+			if (next === null || typeof next !== 'object') return;
+			node = next as Record<string, unknown>;
+		}
+		node[last] = value;
 
-		// Migration Tools
-		new Setting(containerEl)
-			.setName('Migration tools')
-			.setHeading();
-
-		new Setting(containerEl)
-			.setName('Migrate to properties')
-			.setDesc('Write all heat data to frontmatter properties')
-			.addButton(button => button
-				.setButtonText('Migrate all')
-				.setIcon('database')
-				.onClick(() => {
-					const propManager = this.plugin.getPropertyStorageManager();
-					void propManager.writeAllToProperties(true).then(() => {
-						this.display(); // Refresh display
-					});
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Remove all properties')
-			.setDesc('Remove heat properties from all files (keeps JSON data)')
-			.addButton(button => button
-				.setButtonText('Remove all')
-				.setIcon('trash')
-				.setDestructive()
-				.onClick(() => {
-					const propManager = this.plugin.getPropertyStorageManager();
-					void propManager.removeAllProperties(true).then(() => {
-						this.display(); // Refresh display
-					});
-				})
-			);
-
-		// Conflict Resolution
-		new Setting(containerEl)
-			.setName('Conflict resolution')
-			.setHeading();
-
-		containerEl.createEl('p', {
-			text: 'Resolve differences between JSON and property storage.',
-			cls: 'setting-item-description'
-		});
-
-		new Setting(containerEl)
-			.setName('Conflict strategy')
-			.setDesc('How to resolve conflicts between JSON and properties')
-			.addDropdown(dropdown => dropdown
-				.addOption('json-wins', 'JSON wins (trust JSON data)')
-				.addOption('property-wins', 'Property wins (trust properties)')
-				.addOption('higher-wins', 'Higher wins (use max value)')
-				.setValue(this.plugin.settings.conflictStrategy)
-				.onChange((value: 'json-wins' | 'property-wins' | 'higher-wins') => {
-					this.plugin.settings.conflictStrategy = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Resolve conflicts')
-			.setDesc('Apply conflict resolution strategy')
-			.addButton(button => button
-				.setButtonText('Resolve')
-				.setIcon('check-circle')
-				.onClick(() => {
-					const propManager = this.plugin.getPropertyStorageManager();
-					void propManager.resolveConflicts(this.plugin.settings.conflictStrategy).then((stats) => {
-						new Notice(`Ember: ${stats.conflicts} conflicts found, ${stats.resolved} resolved.`);
-						this.display(); // Refresh display
-					});
-				})
-			);
-
-		// Dataview Query Examples
-		new Setting(containerEl)
-			.setName('Dataview query examples')
-			.setHeading();
-
-		const examplesDiv = containerEl.createDiv({ cls: 'ember-dataview-examples' });
-		examplesDiv.createEl('p', {
-			text: 'Once properties are enabled, you can query heat data with dataview:',
-			cls: 'setting-item-description'
-		});
-
-		const codeBlock1 = examplesDiv.createEl('pre');
-		codeBlock1.createEl('code', {
-			text: `TABLE ${this.plugin.settings.propertyName} as "Heat"\nWHERE ${this.plugin.settings.propertyName} > 50\nSORT ${this.plugin.settings.propertyName} DESC\nLIMIT 10`
-		});
-
-		examplesDiv.createEl('p', {
-			text: 'Show files with heat above 70:',
-			cls: 'setting-item-description'
-		});
-
-		const codeBlock2 = examplesDiv.createEl('pre');
-		codeBlock2.createEl('code', {
-			text: `LIST\nWHERE ${this.plugin.settings.propertyName} > 70`
-		});
-	}
-
-	/**
-	 * Heat Calculation Settings Section
-	 */
-	private addHeatCalculationSettings(containerEl: HTMLElement): void {
-		new Setting(containerEl)
-			.setName('Heat calculation')
-			.setHeading();
-
-		new Setting(containerEl)
-			.setName('Metric weights')
-			.setHeading();
-		containerEl.createEl('p', {
-			text: 'Adjust how much each metric contributes to total heat (should sum to 100)',
-			cls: 'setting-item-description'
-		});
-
-		// Weight sum display - create it BEFORE the sliders so it can be updated
-		this.weightSumEl = containerEl.createDiv({
-			cls: 'ember-weight-sum',
-			text: this.getWeightSumText()
-		});
-
-		new Setting(containerEl)
-			.setName('Frequency weight')
-			.setDesc('Weight of access count (0-100)')
-			.addSlider(slider => slider
-				.setLimits(0, 100, 5)
-				.setValue(this.plugin.settings.metricWeights.frequency)
-				.onChange((value) => {
-					this.plugin.settings.metricWeights.frequency = value;
-					void this.plugin.saveSettings();
-					this.updateWeightDisplay();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Recency weight')
-			.setDesc('Weight of recent access (0-100)')
-			.addSlider(slider => slider
-				.setLimits(0, 100, 5)
-				.setValue(this.plugin.settings.metricWeights.recency)
-				.onChange((value) => {
-					this.plugin.settings.metricWeights.recency = value;
-					void this.plugin.saveSettings();
-					this.updateWeightDisplay();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Succession weight')
-			.setDesc('Weight of quick returns (0-100)')
-			.addSlider(slider => slider
-				.setLimits(0, 100, 5)
-				.setValue(this.plugin.settings.metricWeights.succession)
-				.onChange((value) => {
-					this.plugin.settings.metricWeights.succession = value;
-					void this.plugin.saveSettings();
-					this.updateWeightDisplay();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Duration weight')
-			.setDesc('Weight of time spent in file (0-100)')
-			.addSlider(slider => slider
-				.setLimits(0, 100, 5)
-				.setValue(this.plugin.settings.metricWeights.duration)
-				.onChange((value) => {
-					this.plugin.settings.metricWeights.duration = value;
-					void this.plugin.saveSettings();
-					this.updateWeightDisplay();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Edit weight')
-			.setDesc('Weight of edit count (0-100)')
-			.addSlider(slider => slider
-				.setLimits(0, 100, 5)
-				.setValue(this.plugin.settings.metricWeights.edits)
-				.onChange((value) => {
-					this.plugin.settings.metricWeights.edits = value;
-					void this.plugin.saveSettings();
-					this.updateWeightDisplay();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Heat increments')
-			.setHeading();
-
-		new Setting(containerEl)
-			.setName('File open increment')
-			.setDesc('Heat added when opening a file')
-			.addSlider(slider => slider
-				.setLimits(1, 20, 1)
-				.setValue(this.plugin.settings.heatIncrements.fileOpen)
-				.onChange((value) => {
-					this.plugin.settings.heatIncrements.fileOpen = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('File edit increment')
-			.setDesc('Heat added when editing a file')
-			.addSlider(slider => slider
-				.setLimits(1, 30, 1)
-				.setValue(this.plugin.settings.heatIncrements.fileEdit)
-				.onChange((value) => {
-					this.plugin.settings.heatIncrements.fileEdit = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Quick return increment')
-			.setDesc('Heat added for quick returns to same file')
-			.addSlider(slider => slider
-				.setLimits(1, 10, 1)
-				.setValue(this.plugin.settings.heatIncrements.quickReturn)
-				.onChange((value) => {
-					this.plugin.settings.heatIncrements.quickReturn = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Manual boost value')
-			.setDesc('Heat boost for favorited files')
-			.addSlider(slider => slider
-				.setLimits(10, 100, 5)
-				.setValue(this.plugin.settings.manualBoostValue)
-				.onChange((value) => {
-					this.plugin.settings.manualBoostValue = value;
-					void this.plugin.saveSettings();
-				})
-			);
-	}
-
-	/**
-	 * Decay Settings Section
-	 */
-	private addDecaySettings(containerEl: HTMLElement): void {
-		new Setting(containerEl)
-			.setName('Decay')
-			.setHeading();
-
-		new Setting(containerEl)
-			.setName('Decay interval')
-			.setDesc('Minutes between decay cycles')
-			.addSlider(slider => slider
-				.setLimits(5, 120, 5)
-				.setValue(this.plugin.settings.decayInterval)
-				.onChange((value) => {
-					this.plugin.settings.decayInterval = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Decay rate')
-			.setDesc('Percentage of heat to remove per cycle (1-20%)')
-			.addSlider(slider => slider
-				.setLimits(1, 20, 1)
-				.setValue(this.plugin.settings.decayRate)
-				.onChange((value) => {
-					this.plugin.settings.decayRate = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Differential decay')
-			.setDesc('High heat files decay faster (natural cooling)')
-			.addToggle(toggle => toggle
-				.setValue(this.plugin.settings.differentialDecay)
-				.onChange((value) => {
-					this.plugin.settings.differentialDecay = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Pause decay for favorites')
-			.setDesc('Favorited files don\'t lose heat over time')
-			.addToggle(toggle => toggle
-				.setValue(this.plugin.settings.pauseDecayForFavorites)
-				.onChange((value) => {
-					this.plugin.settings.pauseDecayForFavorites = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Calculate decay while closed')
-			.setDesc('Apply decay for time Obsidian was closed')
-			.addToggle(toggle => toggle
-				.setValue(this.plugin.settings.calculateDecayWhileClosed)
-				.onChange((value) => {
-					this.plugin.settings.calculateDecayWhileClosed = value;
-					void this.plugin.saveSettings();
-				})
-			);
-	}
-
-	/**
-	 * Visualization Settings Section
-	 */
-	private addVisualizationSettings(containerEl: HTMLElement): void {
-		new Setting(containerEl)
-			.setName('Visualization')
-			.setHeading();
-
-		new Setting(containerEl)
-			.setName('Visualization mode')
-			.setDesc('How to display heat visually')
-			.addDropdown(dropdown => dropdown
-				.addOptions({
-					[VisualizationMode.MINIMAL]: 'Minimal (accessibility mode - opacity only)',
-					[VisualizationMode.STANDARD]: 'Standard (hot/cold colors)',
-					[VisualizationMode.EMERGENCE]: 'Emergence (full gradient)',
-					[VisualizationMode.ANALYTICAL]: 'Analytical (multi-dimensional)'
-				})
-				.setValue(this.plugin.settings.visualizationMode)
-				.onChange((value) => {
-					this.plugin.settings.visualizationMode = value as VisualizationMode;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		containerEl.createEl('p', {
-			text: 'Minimal mode: friendly visualization using only subtle opacity changes (no colors or icons). Hot notes stay at full opacity, cold notes gradually fade.',
-			cls: 'setting-item-description'
-		});
-
-		new Setting(containerEl)
-			.setName('Enable animations')
-			.setDesc('Smooth transitions and pulse effects')
-			.addToggle(toggle => toggle
-				.setValue(this.plugin.settings.enableAnimations)
-				.onChange((value) => {
-					this.plugin.settings.enableAnimations = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Standard mode')
-			.setHeading();
-
-		new Setting(containerEl)
-			.setName('Hot color')
-			.setDesc('Color for hot files (hex color)')
-			.addText(text => text
-				.setPlaceholder('#dc2626')
-				.setValue(this.plugin.settings.standardMode.hotColor)
-				.onChange((value) => {
-					this.plugin.settings.standardMode.hotColor = value || '#dc2626';
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Cold color')
-			.setDesc('Color for cold files (hex color)')
-			.addText(text => text
-				.setPlaceholder('#3b82f6')
-				.setValue(this.plugin.settings.standardMode.coldColor)
-				.onChange((value) => {
-					this.plugin.settings.standardMode.coldColor = value || '#3b82f6';
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Hot threshold')
-			.setDesc('Top X% of files are "hot" (1-50%)')
-			.addSlider(slider => slider
-				.setLimits(1, 50, 1)
-				.setValue(this.plugin.settings.standardMode.hotThreshold)
-				.onChange((value) => {
-					this.plugin.settings.standardMode.hotThreshold = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Cold threshold')
-			.setDesc('Bottom X% of files are "cold" (1-50%)')
-			.addSlider(slider => slider
-				.setLimits(1, 50, 1)
-				.setValue(this.plugin.settings.standardMode.coldThreshold)
-				.onChange((value) => {
-					this.plugin.settings.standardMode.coldThreshold = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Apply to file explorer')
-			.setDesc('Show heat colors in file explorer')
-			.addToggle(toggle => toggle
-				.setValue(this.plugin.settings.applyToFileExplorer)
-				.onChange((value) => {
-					this.plugin.settings.applyToFileExplorer = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Apply to tabs')
-			.setDesc('Show heat colors on tab headers')
-			.addToggle(toggle => toggle
-				.setValue(this.plugin.settings.applyToTabs)
-				.onChange((value) => {
-					this.plugin.settings.applyToTabs = value;
-					void this.plugin.saveSettings();
-				})
-			);
-	}
-
-	/**
-	 * Exclusion Settings Section
-	 */
-	private addExclusionSettings(containerEl: HTMLElement): void {
-		new Setting(containerEl)
-			.setName('Exclusions')
-			.setHeading();
-
-		containerEl.createEl('p', {
-			text: 'Exclude files or folders from heat tracking. Right-click files to quickly exclude them.',
-			cls: 'setting-item-description'
-		});
-
-		// Path Exclusions
-		new Setting(containerEl)
-			.setName('Path exclusions')
-			.setHeading();
-		this.addExclusionList(containerEl, 'path');
-
-		// Glob Pattern Exclusions
-		new Setting(containerEl)
-			.setName('Glob pattern exclusions')
-			.setHeading();
-		containerEl.createEl('p', {
-			text: 'Examples: *.md, drafts/**, **/*.tmp',
-			cls: 'setting-item-description'
-		});
-		this.addExclusionList(containerEl, 'glob');
-
-		// Tag Exclusions
-		new Setting(containerEl)
-			.setName('Tag exclusions')
-			.setHeading();
-		containerEl.createEl('p', {
-			text: 'Exclude files with specific frontmatter tags',
-			cls: 'setting-item-description'
-		});
-		this.addExclusionList(containerEl, 'tag');
-
-		// Add new exclusion button
-		new Setting(containerEl)
-			.setName('Add new exclusion')
-			.setDesc('Add a new exclusion rule')
-			.addButton(button => button
-				.setButtonText('Add path')
-				.onClick(() => this.addNewExclusion(containerEl, 'path'))
-			)
-			.addButton(button => button
-				.setButtonText('Add glob')
-				.onClick(() => this.addNewExclusion(containerEl, 'glob'))
-			)
-			.addButton(button => button
-				.setButtonText('Add tag')
-				.onClick(() => this.addNewExclusion(containerEl, 'tag'))
-			);
-	}
-
-	/**
-	 * Add exclusion list for a specific type
-	 */
-	private addExclusionList(containerEl: HTMLElement, type: 'path' | 'glob' | 'tag'): void {
-		const rules = this.plugin.settings.exclusionRules.filter(r => r.type === type);
-
-		const listContainer = containerEl.createDiv({
-			cls: `ember-exclusion-list-${type}`
-		});
-
-		if (rules.length === 0) {
-			listContainer.createEl('p', {
-				text: `No ${type} exclusions configured.`,
-				cls: 'setting-item-description'
-			});
-			return;
+		if (key.startsWith('metricWeights.')) {
+			this.weightSumSetting?.setDesc(this.getWeightSumText());
 		}
 
-		rules.forEach((rule) => {
-			new Setting(listContainer)
-				.setName(rule.pattern)
-				.setClass('ember-exclusion-item')
-				.addToggle(toggle => toggle
-					.setValue(rule.enabled)
-					.setTooltip(rule.enabled ? 'Enabled' : 'Disabled')
-					.onChange((value) => {
-						rule.enabled = value;
-						void this.plugin.saveSettings();
-					})
-				)
-				.addButton(button => button
-					.setIcon('trash')
-					.setTooltip('Delete')
-					.onClick(() => {
-						// Show immediate feedback
-						new Notice(`Removing ${type} exclusion: ${rule.pattern}`);
-
-						this.plugin.settings.exclusionRules = this.plugin.settings.exclusionRules.filter(r => r !== rule);
-						void this.plugin.saveSettings().then(() => {
-							this.display(); // Refresh settings display
-						});
-					})
-				);
-		});
+		this.saveSoon();
+		// Other rows' visible/disabled predicates may depend on this value
+		this.refreshDomState();
 	}
 
-	/**
-	 * Add a new exclusion rule
-	 */
-	private addNewExclusion(_containerEl: HTMLElement, type: 'path' | 'glob' | 'tag'): void {
-		const modal = new ExclusionModal(this.app, type, (pattern: string) => {
-			if (pattern) {
-				this.plugin.settings.exclusionRules.push({
-					type,
-					pattern,
-					enabled: true
-				});
-				void this.plugin.saveSettings().then(() => {
-					this.display(); // Refresh settings display after save completes
-				});
+	// ===== Definitions =====
+
+	getSettingDefinitions(): SettingDefinitionItem[] {
+		return [
+			...this.storageDefinitions(),
+			...this.propertyStorageDefinitions(),
+			...this.heatCalculationDefinitions(),
+			this.decayDefinitions(),
+			...this.visualizationDefinitions(),
+			...this.exclusionDefinitions(),
+			this.uiDefinitions(),
+			...this.archivalDefinitions(),
+			...this.exportImportDefinitions(),
+			this.advancedDefinitions()
+		];
+	}
+
+	private storageDefinitions(): SettingDefinitionItem[] {
+		return [
+			{
+				type: 'group',
+				heading: 'Storage',
+				items: [
+					{
+						name: 'Storage mode',
+						desc: 'Where to store heat data. JSON is recommended: it does not modify your notes.',
+						control: {
+							type: 'dropdown',
+							key: 'storageMode',
+							options: {
+								[StorageMode.JSON_ONLY]: 'JSON only (recommended)',
+								[StorageMode.PROPERTY_ONLY]: 'Frontmatter properties only',
+								[StorageMode.BOTH]: 'Both JSON and properties'
+							}
+						}
+					},
+					{
+						name: 'Property name',
+						desc: 'Frontmatter property that holds the heat score when property storage is used.',
+						aliases: ['frontmatter', 'dataview'],
+						control: {
+							type: 'text',
+							key: 'propertyName',
+							placeholder: DEFAULT_SETTINGS.propertyName,
+							validate: (value) => {
+								const name = value.trim();
+								if (!name) return 'Enter a property name.';
+								if (/[\s:#]/.test(name)) return 'Property names cannot contain spaces, colons or #.';
+							}
+						}
+					},
+					{
+						name: 'Number of backups',
+						desc: 'How many heat-data backup files to keep.',
+						control: { type: 'slider', key: 'backupCount', min: 1, max: 10, step: 1 }
+					}
+				]
+			}
+		];
+	}
+
+	private propertyStorageDefinitions(): SettingDefinitionItem[] {
+		const usesProperties = () => this.plugin.settings.storageMode !== StorageMode.JSON_ONLY;
+		const propName = () => this.plugin.settings.propertyName;
+
+		return [
+			{
+				type: 'group',
+				heading: 'Property storage & Dataview',
+				items: [
+					{
+						name: 'Migrate to properties',
+						desc: 'Write the heat score of every tracked file to its frontmatter.',
+						aliases: ['dataview', 'frontmatter'],
+						render: (setting) => {
+							setting.addButton(button => button
+								.setButtonText('Migrate all')
+								.setIcon('database')
+								.onClick(() => {
+									void this.plugin.getPropertyStorageManager().writeAllToProperties(true);
+								}));
+						}
+					},
+					{
+						name: 'Remove all properties',
+						desc: 'Remove the heat property from every file. JSON heat data is kept.',
+						render: (setting) => {
+							setting.addButton(button => button
+								.setButtonText('Remove all')
+								.setIcon('trash')
+								.setDestructive()
+								.onClick(() => {
+									new ConfirmModal(
+										this.app,
+										'Remove heat properties?',
+										`This removes the "${propName()}" property from every file in the vault. JSON heat data is kept.`,
+										'Remove all',
+										() => { void this.plugin.getPropertyStorageManager().removeAllProperties(true); }
+									).open();
+								}));
+						}
+					},
+					{
+						name: 'Conflict strategy',
+						desc: 'How to resolve differences between JSON and property values.',
+						control: {
+							disabled: () => !usesProperties(),
+							type: 'dropdown',
+							key: 'conflictStrategy',
+							options: {
+								'json-wins': 'JSON wins (trust JSON data)',
+								'property-wins': 'Property wins (trust properties)',
+								'higher-wins': 'Higher wins (use max value)'
+							}
+						}
+					},
+					{
+						name: 'Resolve conflicts',
+						desc: 'Apply the conflict strategy now. Requires a storage mode that uses properties.',
+						render: (setting) => {
+							setting.addButton(button => button
+								.setButtonText('Resolve')
+								.setIcon('check-circle')
+								.onClick(() => {
+									if (!usesProperties()) {
+										new Notice('Ember: switch the storage mode to one that uses properties first.');
+										return;
+									}
+									void this.plugin.getPropertyStorageManager()
+										.resolveConflicts(this.plugin.settings.conflictStrategy)
+										.then((stats) => {
+											new Notice(`Ember: ${stats.conflicts} conflicts found, ${stats.resolved} resolved.`);
+										});
+								}));
+						}
+					},
+					{
+						name: 'Dataview query examples',
+						desc: 'Query heat data with Dataview once properties are written.',
+						aliases: ['dataview', 'query'],
+						render: (setting) => {
+							setting.settingEl.addClass('ember-dataview-examples');
+							const examples = setting.descEl.createDiv();
+							examples.createEl('pre').createEl('code', {
+								text: `TABLE ${propName()} AS "Heat"\nWHERE ${propName()} > 50\nSORT ${propName()} DESC\nLIMIT 10`
+							});
+							examples.createDiv({ text: 'Files with heat above 70:' });
+							examples.createEl('pre').createEl('code', {
+								text: `LIST\nWHERE ${propName()} > 70`
+							});
+						}
+					}
+				]
+			}
+		];
+	}
+
+	private heatCalculationDefinitions(): SettingDefinitionItem[] {
+		const weight = (key: string, name: string, desc: string): SettingDefinition => ({
+			name,
+			desc,
+			aliases: ['metric weight'],
+			control: {
+				type: 'slider',
+				key: `metricWeights.${key}`,
+				min: 0,
+				max: 100,
+				step: 5,
+				displayFormat: (v) => `${v}%`
 			}
 		});
-		modal.open();
-	}
 
-	/**
-	 * UI Customization Settings Section
-	 */
-	private addUISettings(containerEl: HTMLElement): void {
-		new Setting(containerEl)
-			.setName('UI customization')
-			.setHeading();
-
-		new Setting(containerEl)
-			.setName('Show status bar')
-			.setDesc('Display heat info in status bar')
-			.addToggle(toggle => toggle
-				.setValue(this.plugin.settings.showStatusBar)
-				.onChange((value) => {
-					this.plugin.settings.showStatusBar = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Show ribbon icon')
-			.setDesc('Display icon in left ribbon')
-			.addToggle(toggle => toggle
-				.setValue(this.plugin.settings.showRibbonIcon)
-				.onChange((value) => {
-					this.plugin.settings.showRibbonIcon = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Show heat in editor')
-			.setDesc('Display heat level banner under file title in editor')
-			.addToggle(toggle => toggle
-				.setValue(this.plugin.settings.showHeatInEditor)
-				.onChange((value) => {
-					this.plugin.settings.showHeatInEditor = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Use heat icons')
-			.setDesc('Show heat icons next to file names in file explorer')
-			.addToggle(toggle => toggle
-				.setValue(this.plugin.settings.useHeatIcons)
-				.onChange((value) => {
-					this.plugin.settings.useHeatIcons = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Color text with icons')
-			.setDesc('Also color file names when using heat icons (works best together)')
-			.addToggle(toggle => toggle
-				.setValue(this.plugin.settings.colorTextWithIcons)
-				.onChange((value) => {
-					this.plugin.settings.colorTextWithIcons = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Flame effect for max heat')
-			.setDesc('Show animated flame emoji for files at 100 heat (gimmicky but fun!)')
-			.addToggle(toggle => toggle
-				.setValue(this.plugin.settings.useFlameEffect)
-				.onChange((value) => {
-					this.plugin.settings.useFlameEffect = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Popular files count')
-			.setDesc('Number of files to show in popular files panel')
-			.addSlider(slider => slider
-				.setLimits(5, 50, 5)
-				.setValue(this.plugin.settings.popularFilesCount)
-				.onChange((value) => {
-					this.plugin.settings.popularFilesCount = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Hot files time window')
-			.setDesc('Days to look back for recently active files (1-30)')
-			.addSlider(slider => slider
-				.setLimits(1, 30, 1)
-				.setValue(this.plugin.settings.hotFilesTimeWindow)
-				.onChange((value) => {
-					this.plugin.settings.hotFilesTimeWindow = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Visual opacity')
-			.setDesc('Opacity of heat indicators (10-100%)')
-			.addSlider(slider => slider
-				.setLimits(10, 100, 5)
-				.setValue(this.plugin.settings.opacity)
-				.onChange((value) => {
-					this.plugin.settings.opacity = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Enable context menus')
-			.setDesc('Add actions to right-click menus')
-			.addToggle(toggle => toggle
-				.setValue(this.plugin.settings.enableContextMenus)
-				.onChange((value) => {
-					this.plugin.settings.enableContextMenus = value;
-					void this.plugin.saveSettings();
-				})
-			);
-	}
-
-	/**
-	 * Data Archival Settings Section (Phase 3)
-	 */
-	private addArchivalSettings(containerEl: HTMLElement): void {
-		new Setting(containerEl)
-			.setName('Data archival & history')
-			.setHeading();
-
-		containerEl.createEl('p', {
-			text: 'Periodic snapshots enable historical heat tracking, timeline scrubbing, and trend analysis.',
-			cls: 'setting-item-description'
-		});
-
-		new Setting(containerEl)
-			.setName('Enable archival system')
-			.setDesc('Create periodic snapshots of heat data for historical analysis')
-			.addToggle(toggle => toggle
-				.setValue(this.plugin.settings.archival.enabled)
-				.onChange((value) => {
-					this.plugin.settings.archival.enabled = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Snapshot frequency')
-			.setDesc('How often to create automatic snapshots')
-			.addDropdown(dropdown => dropdown
-				.addOption('hourly', 'Hourly')
-				.addOption('daily', 'Daily')
-				.addOption('weekly', 'Weekly')
-				.setValue(this.plugin.settings.archival.snapshotFrequency)
-				.onChange((value: 'hourly' | 'daily' | 'weekly') => {
-					this.plugin.settings.archival.snapshotFrequency = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Retention period')
-			.setDesc('Days to keep snapshots before automatic cleanup (7-365)')
-			.addSlider(slider => slider
-				.setLimits(7, 365, 7)
-				.setValue(this.plugin.settings.archival.retentionDays)
-				.onChange((value) => {
-					this.plugin.settings.archival.retentionDays = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Maximum snapshots')
-			.setDesc('Maximum number of snapshots to keep (10-500)')
-			.addSlider(slider => slider
-				.setLimits(10, 500, 10)
-				.setValue(this.plugin.settings.archival.maxSnapshots)
-				.onChange((value) => {
-					this.plugin.settings.archival.maxSnapshots = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		// Manual snapshot creation
-		new Setting(containerEl)
-			.setName('Create snapshot now')
-			.setDesc('Manually create a snapshot of current heat data')
-			.addButton(button => button
-				.setButtonText('Create snapshot')
-				.setCta()
-				.onClick(async () => {
-					const plugin = this.plugin as unknown as { archivalManager?: { createSnapshot: () => Promise<void> } };
-					if (plugin.archivalManager) {
-						button.setButtonText('Creating...');
-						button.setDisabled(true);
-						try {
-							await plugin.archivalManager.createSnapshot();
-							new Notice('Heat snapshot created successfully!');
-							// Refresh settings to show updated stats
-							this.display();
-						} catch (error) {
-							new Notice('Failed to create snapshot: ' + error);
-						} finally {
-							button.setButtonText('Create snapshot');
-							button.setDisabled(false);
+		return [
+			{
+				type: 'group',
+				heading: 'Metric weights',
+				items: [
+					{
+						name: 'Total weight',
+						desc: 'How much each metric contributes to total heat. The weights should add up to 100.',
+						searchable: false,
+						render: (setting) => {
+							setting.settingEl.addClass('ember-weight-sum');
+							setting.setDesc(this.getWeightSumText());
+							this.weightSumSetting = setting;
+							return () => { this.weightSumSetting = null; };
 						}
-					} else {
-						new Notice('Please enable the archival system first');
+					},
+					weight('frequency', 'Frequency weight', 'Weight of access count.'),
+					weight('recency', 'Recency weight', 'Weight of recent access.'),
+					weight('succession', 'Succession weight', 'Weight of quick returns to the same file.'),
+					weight('duration', 'Duration weight', 'Weight of time spent in a file.'),
+					weight('edits', 'Edit weight', 'Weight of edit count.')
+				]
+			},
+			{
+				type: 'group',
+				heading: 'Heat increments',
+				items: [
+					{
+						name: 'File open increment',
+						desc: 'Heat added when opening a file.',
+						control: { type: 'slider', key: 'heatIncrements.fileOpen', min: 1, max: 20, step: 1 }
+					},
+					{
+						name: 'File edit increment',
+						desc: 'Heat added when editing a file.',
+						control: { type: 'slider', key: 'heatIncrements.fileEdit', min: 1, max: 30, step: 1 }
+					},
+					{
+						name: 'Quick return increment',
+						desc: 'Heat added when returning to the same file within 5 minutes.',
+						control: { type: 'slider', key: 'heatIncrements.quickReturn', min: 1, max: 10, step: 1 }
+					},
+					{
+						name: 'Favorite boost',
+						desc: 'Extra heat for files marked as favorites.',
+						aliases: ['manual boost', 'favorites'],
+						control: { type: 'slider', key: 'manualBoostValue', min: 10, max: 100, step: 5 }
 					}
-				})
-			);
-
-		// Add snapshot statistics display
-		new Setting(containerEl)
-			.setName('Snapshot statistics')
-			.setHeading();
-
-		containerEl.createEl('p', {
-			text: 'Snapshots are created automatically based on the frequency setting. First snapshot is created when archival is enabled.',
-			cls: 'setting-item-description'
-		});
-
-		const statsDiv = containerEl.createDiv({ cls: 'ember-archival-stats' });
-
-		// Get statistics from archival manager
-		const plugin = this.plugin as unknown as { archivalManager?: { getStatistics: () => { count: number; oldestDate: string | null; latestDate: string | null; totalSize: number; averageFileCount: number } } };
-		if (plugin.archivalManager && this.plugin.settings.archival.enabled) {
-			const stats = plugin.archivalManager.getStatistics();
-			const statsGrid = statsDiv.createDiv({ cls: 'ember-stats-grid' });
-
-			this.createStatItem(statsGrid, 'Total snapshots', stats.count.toString());
-			this.createStatItem(statsGrid, 'Oldest snapshot', stats.oldestDate || 'Never');
-			this.createStatItem(statsGrid, 'Newest snapshot', stats.latestDate || 'Never');
-			this.createStatItem(statsGrid, 'Storage size', this.formatBytes(stats.totalSize));
-		} else {
-			statsDiv.createEl('p', {
-				text: 'Enable the archival system above to start creating snapshots.',
-				cls: 'setting-item-description'
-			});
-		}
+				]
+			}
+		];
 	}
 
-	/**
-	 * Helper: Create a stat item for display
-	 */
+	private decayDefinitions(): SettingDefinitionItem {
+		return {
+			type: 'group',
+			heading: 'Decay',
+			items: [
+				{
+					name: 'Decay interval',
+					desc: 'Time between decay cycles.',
+					aliases: ['cooling'],
+					control: {
+						type: 'slider', key: 'decayInterval', min: 5, max: 120, step: 5,
+						displayFormat: (v) => `${v} min`
+					}
+				},
+				{
+					name: 'Decay rate',
+					desc: 'Share of heat removed each cycle.',
+					aliases: ['cooling'],
+					control: {
+						type: 'slider', key: 'decayRate', min: 1, max: 20, step: 1,
+						displayFormat: (v) => `${v}%`
+					}
+				},
+				{
+					name: 'Differential decay',
+					desc: 'Hot files cool faster than cold ones.',
+					control: { type: 'toggle', key: 'differentialDecay' }
+				},
+				{
+					name: 'Pause decay for favorites',
+					desc: 'Favorite files do not lose heat over time.',
+					control: { type: 'toggle', key: 'pauseDecayForFavorites' }
+				},
+				{
+					name: 'Calculate decay while closed',
+					desc: 'Apply decay for the time Obsidian was closed.',
+					control: { type: 'toggle', key: 'calculateDecayWhileClosed' }
+				}
+			]
+		};
+	}
+
+	private visualizationDefinitions(): SettingDefinitionItem[] {
+		const isStandard = () => this.plugin.settings.visualizationMode === VisualizationMode.STANDARD;
+
+		return [
+			{
+				type: 'group',
+				heading: 'Visualization',
+				items: [
+					{
+						name: 'Visualization mode',
+						desc: 'How heat is shown. Minimal is an accessibility mode that uses only a subtle fade: hot notes stay at full opacity and cold notes fade, with no colors or icons.',
+						aliases: ['accessibility', 'emergence', 'analytical', 'standard', 'minimal'],
+						control: {
+							type: 'dropdown',
+							key: 'visualizationMode',
+							options: {
+								[VisualizationMode.MINIMAL]: 'Minimal (opacity only)',
+								[VisualizationMode.STANDARD]: 'Standard (hot and cold colors)',
+								[VisualizationMode.EMERGENCE]: 'Emergence (full gradient)',
+								[VisualizationMode.ANALYTICAL]: 'Analytical (multi-dimensional)'
+							}
+						}
+					},
+					{
+						name: 'Enable animations',
+						desc: 'Smooth transitions and pulse effects.',
+						aliases: ['motion'],
+						control: { type: 'toggle', key: 'enableAnimations' }
+					},
+					{
+						name: 'Visual opacity',
+						desc: 'Strength of heat bars and glows.',
+						control: {
+							type: 'slider', key: 'opacity', min: 10, max: 100, step: 5,
+							displayFormat: (v) => `${v}%`
+						}
+					},
+					{
+						name: 'Apply to file explorer',
+						desc: 'Show heat in the file explorer.',
+						control: { type: 'toggle', key: 'applyToFileExplorer' }
+					},
+					{
+						name: 'Apply to tabs',
+						desc: 'Show heat on tab headers.',
+						control: { type: 'toggle', key: 'applyToTabs' }
+					}
+				]
+			},
+			{
+				type: 'group',
+				heading: 'Standard mode',
+				visible: isStandard,
+				items: [
+					{
+						name: 'Hot color',
+						desc: 'Color for hot files.',
+						control: { type: 'color', key: 'standardMode.hotColor', defaultValue: DEFAULT_SETTINGS.standardMode.hotColor }
+					},
+					{
+						name: 'Cold color',
+						desc: 'Color for cold files.',
+						control: { type: 'color', key: 'standardMode.coldColor', defaultValue: DEFAULT_SETTINGS.standardMode.coldColor }
+					},
+					{
+						name: 'Hot threshold',
+						desc: 'The hottest files, as a share of all tracked files, are shown as hot.',
+						control: {
+							type: 'slider', key: 'standardMode.hotThreshold', min: 1, max: 50, step: 1,
+							displayFormat: (v) => `top ${v}%`
+						}
+					},
+					{
+						name: 'Cold threshold',
+						desc: 'The coldest files, as a share of all tracked files, are shown as cold.',
+						control: {
+							type: 'slider', key: 'standardMode.coldThreshold', min: 1, max: 50, step: 1,
+							displayFormat: (v) => `bottom ${v}%`
+						}
+					}
+				]
+			}
+		];
+	}
+
+	private exclusionDefinitions(): SettingDefinitionItem[] {
+		const lists: SettingDefinitionItem[] = EXCLUSION_TYPES.map(({ type, heading, desc }) => {
+			const rules = this.plugin.settings.exclusionRules.filter(r => r.type === type);
+			const items: SettingGroupItem[] = rules.map((rule): SettingDefinition => ({
+				id: `${type}:${rule.pattern}`,
+				name: rule.pattern,
+				aliases: ['exclusion', 'exclude'],
+				render: (setting) => {
+					setting.settingEl.addClass('ember-exclusion-item');
+					setting.addToggle(toggle => toggle
+						.setValue(rule.enabled)
+						.setTooltip('Enabled')
+						.onChange((value) => {
+							rule.enabled = value;
+							this.saveSoon();
+						}));
+				}
+			}));
+
+			return {
+				type: 'list',
+				id: `exclusions-${type}`,
+				heading,
+				cls: `ember-exclusion-list-${type}`,
+				emptyState: `No ${type} exclusions. ${desc}`,
+				items,
+				addItem: {
+					name: `Add ${type} exclusion`,
+					action: () => this.addExclusion(type)
+				},
+				onDelete: (index) => {
+					const rule = rules[index];
+					if (!rule) return;
+					this.plugin.settings.exclusionRules = this.plugin.settings.exclusionRules.filter(r => r !== rule);
+					void this.plugin.saveSettings().then(() => this.update());
+				}
+			};
+		});
+
+		return [
+			{
+				type: 'group',
+				heading: 'Exclusions',
+				items: [
+					{
+						name: 'About exclusions',
+						desc: 'Excluded files are not tracked. You can also right-click a file to exclude it.',
+						searchable: false
+					}
+				]
+			},
+			...lists
+		];
+	}
+
+	private uiDefinitions(): SettingDefinitionItem {
+		return {
+			type: 'group',
+			heading: 'Interface',
+			items: [
+				{
+					name: 'Show status bar',
+					desc: 'Show the current file\'s heat in the status bar.',
+					control: { type: 'toggle', key: 'showStatusBar' }
+				},
+				{
+					name: 'Show ribbon icons',
+					desc: 'Show Ember\'s view buttons in the left ribbon.',
+					control: { type: 'toggle', key: 'showRibbonIcon' }
+				},
+				{
+					name: 'Show heat in editor',
+					desc: 'Show a heat banner under the note title.',
+					control: { type: 'toggle', key: 'showHeatInEditor' }
+				},
+				{
+					name: 'Use heat icons',
+					desc: 'Show heat icons next to file names in the file explorer.',
+					control: { type: 'toggle', key: 'useHeatIcons' }
+				},
+				{
+					name: 'Color text with icons',
+					desc: 'Also color file names when heat icons are on.',
+					control: { type: 'toggle', key: 'colorTextWithIcons', disabled: () => !this.plugin.settings.useHeatIcons }
+				},
+				{
+					name: 'Flame effect for max heat',
+					desc: 'Show an animated flame on files at 100 heat.',
+					control: { type: 'toggle', key: 'useFlameEffect' }
+				},
+				{
+					name: 'Popular files count',
+					desc: 'Number of files in the Popular files panel.',
+					control: { type: 'slider', key: 'popularFilesCount', min: 5, max: 50, step: 5 }
+				},
+				{
+					name: 'Hot files time window',
+					desc: 'How far back the Hot files panel looks for recent activity.',
+					control: {
+						type: 'slider', key: 'hotFilesTimeWindow', min: 1, max: 30, step: 1,
+						displayFormat: (v) => `${v} ${v === 1 ? 'day' : 'days'}`
+					}
+				},
+				{
+					name: 'Enable context menus',
+					desc: 'Add Ember actions to the file right-click menu.',
+					control: { type: 'toggle', key: 'enableContextMenus' }
+				}
+			]
+		};
+	}
+
+	private archivalDefinitions(): SettingDefinitionItem[] {
+		const archivalOff = () => !this.plugin.settings.archival.enabled;
+
+		return [
+			{
+				type: 'group',
+				heading: 'History snapshots',
+				items: [
+					{
+						name: 'Enable snapshots',
+						desc: 'Save periodic snapshots of heat data for the timeline and trend views.',
+						aliases: ['archival', 'history', 'timeline'],
+						control: { type: 'toggle', key: 'archival.enabled' }
+					},
+					{
+						name: 'Snapshot frequency',
+						desc: 'How often snapshots are taken automatically.',
+						control: {
+							disabled: archivalOff,
+							type: 'dropdown',
+							key: 'archival.snapshotFrequency',
+							options: { hourly: 'Hourly', daily: 'Daily', weekly: 'Weekly' }
+						}
+					},
+					{
+						name: 'Retention period',
+						desc: 'Snapshots older than this are deleted.',
+						control: {
+							disabled: archivalOff,
+							type: 'slider', key: 'archival.retentionDays', min: 7, max: 365, step: 7,
+							displayFormat: (v) => `${v} days`
+						}
+					},
+					{
+						name: 'Maximum snapshots',
+						desc: 'The oldest snapshots are deleted beyond this number.',
+						control: { type: 'slider', key: 'archival.maxSnapshots', min: 10, max: 500, step: 10, disabled: archivalOff }
+					},
+					{
+						name: 'Create snapshot now',
+						desc: 'Take a snapshot of the current heat data.',
+						render: (setting) => {
+							setting.addButton(button => button
+								.setButtonText('Create snapshot')
+								.setCta()
+								.onClick(async () => {
+									if (archivalOff()) {
+										new Notice('Ember: turn on snapshots first.');
+										return;
+									}
+									button.setButtonText('Creating...').setDisabled(true);
+									try {
+										await this.plugin.getArchivalManager().createSnapshot();
+										new Notice('Ember: snapshot created.');
+										this.update(); // refresh the statistics row
+									} catch (error) {
+										new Notice(`Ember: failed to create snapshot: ${error instanceof Error ? error.message : String(error)}`);
+									} finally {
+										button.setButtonText('Create snapshot').setDisabled(false);
+									}
+								}));
+						}
+					},
+					{
+						name: 'Snapshot statistics',
+						searchable: false,
+						visible: () => !archivalOff(),
+						render: (setting) => {
+							const stats = this.plugin.getArchivalManager().getStatistics();
+							setting.setDesc('');
+							const grid = setting.descEl.createDiv({ cls: 'ember-stats-grid' });
+							this.createStatItem(grid, 'Total snapshots', stats.count.toString());
+							this.createStatItem(grid, 'Oldest snapshot', stats.oldestDate ?? 'Never');
+							this.createStatItem(grid, 'Newest snapshot', stats.latestDate ?? 'Never');
+							this.createStatItem(grid, 'Storage size', this.formatBytes(stats.totalSize));
+						}
+					}
+				]
+			}
+		];
+	}
+
+	private exportImportDefinitions(): SettingDefinitionItem[] {
+		return [
+			{
+				type: 'group',
+				heading: 'Export & import',
+				items: [
+					{
+						name: 'Export to JSON',
+						desc: 'Download all heat data as a JSON file, with metadata. Use it as a backup or to move to another vault.',
+						aliases: ['backup', 'download'],
+						render: (setting) => {
+							setting.addButton(button => button
+								.setButtonText('Export JSON')
+								.setIcon('download')
+								.onClick(() => this.plugin.getExportImportManager().exportJSONToFile()));
+						}
+					},
+					{
+						name: 'Export to CSV',
+						desc: 'Download heat data as a CSV file for spreadsheets.',
+						aliases: ['spreadsheet', 'download'],
+						render: (setting) => {
+							setting.addButton(button => button
+								.setButtonText('Export CSV')
+								.setIcon('table')
+								.onClick(() => this.plugin.getExportImportManager().exportCSVToFile()));
+						}
+					},
+					{
+						name: 'Import strategy',
+						desc: 'How an import treats heat data you already have.',
+						render: (setting) => {
+							setting.addDropdown(dropdown => dropdown
+								.addOptions({
+									merge: 'Merge (keep higher heat, add new)',
+									replace: 'Replace (clear all, import fresh)',
+									skip: 'Skip (only add new files)'
+								})
+								.setValue(this.importStrategy)
+								.onChange((value) => { this.importStrategy = value as ImportStrategy; }));
+						}
+					},
+					{
+						name: 'Back up before import',
+						desc: 'Save a backup of current heat data before importing (recommended).',
+						render: (setting) => {
+							setting.addToggle(toggle => toggle
+								.setValue(this.backupBeforeImport)
+								.onChange((value) => { this.backupBeforeImport = value; }));
+						}
+					},
+					{
+						name: 'Import from JSON',
+						desc: 'Choose a JSON file exported from Ember.',
+						aliases: ['restore', 'upload'],
+						render: (setting) => {
+							setting.addButton(button => button
+								.setButtonText('Import JSON')
+								.setIcon('upload')
+								.onClick(() => this.pickAndImport()));
+						}
+					}
+				]
+			}
+		];
+	}
+
+	private advancedDefinitions(): SettingDefinitionItem {
+		return {
+			type: 'group',
+			heading: 'Advanced',
+			items: [
+				{
+					name: 'Debug logging',
+					desc: 'Log details to the developer console.',
+					control: { type: 'toggle', key: 'debugLogging' }
+				},
+				{
+					name: 'Save delay',
+					desc: 'How long to wait after activity before saving heat data.',
+					aliases: ['debounce'],
+					control: {
+						type: 'slider', key: 'updateDebounce', min: 1000, max: 10000, step: 1000,
+						displayFormat: (v) => `${v / 1000} s`
+					}
+				},
+				{
+					name: 'Reset to defaults',
+					desc: 'Reset every setting to its default. Heat data and exclusion rules are kept.',
+					render: (setting) => {
+						setting.addButton(button => button
+							.setButtonText('Reset')
+							.setDestructive()
+							.onClick(() => {
+								new ConfirmModal(
+									this.app,
+									'Reset Ember settings?',
+									'Every setting goes back to its default. Your heat data and exclusion rules are kept.',
+									'Reset',
+									() => { void this.resetToDefaults(); }
+								).open();
+							}));
+					}
+				}
+			]
+		};
+	}
+
+	// ===== Actions =====
+
+	private addExclusion(type: ExclusionType): void {
+		new ExclusionModal(this.app, type, (pattern) => {
+			const exists = this.plugin.settings.exclusionRules
+				.some(r => r.type === type && r.pattern === pattern);
+			if (exists) {
+				new Notice(`Ember: "${pattern}" is already a ${type} exclusion.`);
+				return;
+			}
+			this.plugin.settings.exclusionRules.push({ type, pattern, enabled: true });
+			void this.plugin.saveSettings().then(() => this.update());
+		}).open();
+	}
+
+	private pickAndImport(): void {
+		const input = createEl('input', { type: 'file', attr: { accept: '.json,application/json' } });
+		input.addEventListener('change', () => {
+			const file = input.files?.[0];
+			if (!file) return;
+			void file.text().then(async (jsonString) => {
+				const result = await this.plugin.getExportImportManager().importFromJSON(
+					jsonString,
+					this.importStrategy,
+					this.backupBeforeImport
+				);
+				new Notice(`Ember: ${result.message}`);
+				if (result.success) this.update();
+			});
+		});
+		input.click();
+	}
+
+	private async resetToDefaults(): Promise<void> {
+		const keepRules = this.plugin.settings.exclusionRules;
+		const defaults = JSON.parse(JSON.stringify(DEFAULT_SETTINGS)) as typeof DEFAULT_SETTINGS;
+		// Mutate in place: managers and views hold a reference to this object
+		Object.assign(this.plugin.settings, defaults, { exclusionRules: keepRules });
+		this.saveSoon.cancel();
+		await this.plugin.saveSettings();
+		this.update();
+		new Notice('Ember: settings reset to defaults.');
+	}
+
+	// ===== Helpers =====
+
+	private getWeightSumText(): string {
+		const sum = Object.values(this.plugin.settings.metricWeights).reduce((a, b) => a + b, 0);
+		return sum === 100
+			? `Total: ${sum}% ✓`
+			: `Total: ${sum}%. The weights should add up to 100.`;
+	}
+
 	private createStatItem(container: HTMLElement, label: string, value: string): void {
 		const item = container.createDiv({ cls: 'ember-stat-item' });
 		item.createSpan({ text: label, cls: 'ember-stat-label' });
 		item.createSpan({ text: value, cls: 'ember-stat-value' });
 	}
 
-	/**
-	 * Helper: Format date for display
-	 */
-	private formatDate(timestamp: number | null): string {
-		if (!timestamp || timestamp === 0) return 'Never';
-		const date = new Date(timestamp);
-		return date.toLocaleString();
-	}
-
-	/**
-	 * Helper: Format bytes to human-readable string
-	 */
 	private formatBytes(bytes: number): string {
-		if (bytes === 0) return '0 bytes';
+		if (bytes <= 0) return '0 bytes';
 		const k = 1024;
 		const sizes = ['bytes', 'KB', 'MB', 'GB'];
-		const i = Math.floor(Math.log(bytes) / Math.log(k));
-		return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+		const i = Math.min(sizes.length - 1, Math.floor(Math.log(bytes) / Math.log(k)));
+		return `${Math.round(bytes / Math.pow(k, i) * 100) / 100} ${sizes[i]}`;
+	}
+}
+
+/**
+ * Simple confirmation dialog for destructive actions
+ */
+class ConfirmModal extends Modal {
+	constructor(
+		app: App,
+		private readonly heading: string,
+		private readonly message: string,
+		private readonly confirmText: string,
+		private readonly onConfirm: () => void
+	) {
+		super(app);
 	}
 
-	/**
-	 * Export/Import Settings Section (Phase 3)
-	 */
-	private addExportImportSettings(containerEl: HTMLElement): void {
-		new Setting(containerEl)
-			.setName('Export & import')
-			.setHeading();
-
-		containerEl.createEl('p', {
-			text: 'Export your heat data for backup or transfer to another vault. Import data from previous exports.',
-			cls: 'setting-item-description'
-		});
-
-		// Export JSON Button
-		new Setting(containerEl)
-			.setName('Export to JSON')
-			.setDesc('Download all heat data as JSON file (includes metadata)')
+	onOpen(): void {
+		this.setTitle(this.heading);
+		this.contentEl.createEl('p', { text: this.message });
+		new Setting(this.contentEl)
 			.addButton(button => button
-				.setButtonText('Export JSON')
-				.setIcon('download')
-				.onClick(() => {
-					const exportManager = this.plugin.getExportImportManager();
-					exportManager.exportJSONToFile();
-				})
-			);
-
-		// Export CSV Button
-		new Setting(containerEl)
-			.setName('Export to CSV')
-			.setDesc('Download heat data as CSV file (for spreadsheet analysis)')
+				.setButtonText('Cancel')
+				.onClick(() => this.close()))
 			.addButton(button => button
-				.setButtonText('Export CSV')
-				.setIcon('table')
-				.onClick(() => {
-					const exportManager = this.plugin.getExportImportManager();
-					exportManager.exportCSVToFile();
-				})
-			);
-
-		// Import Section
-		new Setting(containerEl)
-			.setName('Import heat data')
-			.setHeading();
-
-		// Import Strategy Selector
-		let importStrategy: 'replace' | 'merge' | 'skip' = 'merge';
-		let createBackup = true;
-
-		new Setting(containerEl)
-			.setName('Import strategy')
-			.setDesc('How to handle existing data when importing')
-			.addDropdown(dropdown => dropdown
-				.addOption('merge', 'Merge (update higher heat, add new)')
-				.addOption('replace', 'Replace (clear all, import fresh)')
-				.addOption('skip', 'Skip (only add new files)')
-				.setValue(importStrategy)
-				.onChange((value: 'replace' | 'merge' | 'skip') => {
-					importStrategy = value;
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Create backup before import')
-			.setDesc('Automatically create a backup before importing (recommended)')
-			.addToggle(toggle => toggle
-				.setValue(createBackup)
-				.onChange((value) => {
-					createBackup = value;
-				})
-			);
-
-		// Import Button
-		new Setting(containerEl)
-			.setName('Import from JSON')
-			.setDesc('Select a JSON file to import heat data')
-			.addButton(button => button
-				.setButtonText('Import JSON')
-				.setIcon('upload')
-				.onClick(() => {
-					// Create file input element
-					const input = createEl('input');
-					input.type = 'file';
-					input.accept = '.json';
-					input.onchange = (e: Event) => {
-						const target = e.target as HTMLInputElement;
-						const file = target.files?.[0];
-						if (file) {
-							const reader = new FileReader();
-							reader.onload = (event) => {
-								const jsonString = event.target?.result as string;
-								const exportManager = this.plugin.getExportImportManager();
-								void exportManager.importFromJSON(
-									jsonString,
-									importStrategy,
-									createBackup
-								).then((result) => {
-									if (result.success) {
-										new Notice(result.message);
-										// Refresh the display
-										this.display();
-									} else {
-										new Notice(`Import failed: ${result.message}`);
-									}
-								});
-							};
-							reader.readAsText(file);
-						}
-					};
-					input.click();
-				})
-			);
-	}
-
-	/**
-	 * Advanced Settings Section
-	 */
-	private addAdvancedSettings(containerEl: HTMLElement): void {
-		new Setting(containerEl)
-			.setName('Advanced')
-			.setHeading();
-
-		new Setting(containerEl)
-			.setName('Debug logging')
-			.setDesc('Enable console logging for debugging')
-			.addToggle(toggle => toggle
-				.setValue(this.plugin.settings.debugLogging)
-				.onChange((value) => {
-					this.plugin.settings.debugLogging = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName('Update debounce')
-			.setDesc('Milliseconds to wait before saving (1000-10000)')
-			.addSlider(slider => slider
-				.setLimits(1000, 10000, 1000)
-				.setValue(this.plugin.settings.updateDebounce)
-				.onChange((value) => {
-					this.plugin.settings.updateDebounce = value;
-					void this.plugin.saveSettings();
-				})
-			);
-
-		// Reset button
-		new Setting(containerEl)
-			.setName('Reset to defaults')
-			.setDesc('Reset all settings to default values')
-			.addButton(button => button
-				.setButtonText('Reset')
+				.setButtonText(this.confirmText)
 				.setDestructive()
+				.setCta()
 				.onClick(() => {
-					// TODO: Implement reset functionality
-					new Notice('Reset functionality will be added in phase 1.13');
-				})
-			);
+					this.close();
+					this.onConfirm();
+				}));
 	}
 
-	/**
-	 * Get text showing sum of metric weights
-	 */
-	private getWeightSumText(): string {
-		const sum = Object.values(this.plugin.settings.metricWeights).reduce((a, b) => a + b, 0);
-		return `Total weight: ${sum}% ${sum === 100 ? '✓' : '(should be 100)'}`;
-	}
-
-	/**
-	 * Update the weight sum display
-	 */
-	private updateWeightDisplay(): void {
-		if (this.weightSumEl) {
-			this.weightSumEl.textContent = this.getWeightSumText();
-		}
+	onClose(): void {
+		this.contentEl.empty();
 	}
 }
 
@@ -1122,10 +858,10 @@ export class EmberSettingTab extends PluginSettingTab {
  * Modal for adding new exclusion rules
  */
 class ExclusionModal extends Modal {
-	private type: 'path' | 'glob' | 'tag';
+	private type: ExclusionType;
 	private onSubmit: (pattern: string) => void;
 
-	constructor(app: App, type: 'path' | 'glob' | 'tag', onSubmit: (pattern: string) => void) {
+	constructor(app: App, type: ExclusionType, onSubmit: (pattern: string) => void) {
 		super(app);
 		this.type = type;
 		this.onSubmit = onSubmit;
@@ -1134,53 +870,36 @@ class ExclusionModal extends Modal {
 	onOpen(): void {
 		const { contentEl } = this;
 		contentEl.empty();
-
-		new Setting(contentEl)
-			.setName(`Add ${this.type} exclusion`)
-			.setHeading();
+		this.setTitle(`Add ${this.type} exclusion`);
 
 		let inputEl: HTMLInputElement;
 
 		const handleSubmit = () => {
-			const pattern = inputEl.value.trim();
-			if (pattern) {
-				new Notice(`Adding ${this.type} exclusion: ${pattern}`);
-				this.onSubmit(pattern);
-				this.close();
-			} else {
-				new Notice('Please enter a pattern');
+			let pattern = inputEl.value.trim();
+			if (this.type === 'tag') pattern = pattern.replace(/^#/, '');
+			if (!pattern) {
+				new Notice('Enter a pattern');
+				return;
 			}
+			this.onSubmit(pattern);
+			this.close();
 		};
 
-		// Add dropdown for path selection (only for path type)
+		// Path picker (only for path type)
 		if (this.type === 'path') {
 			const paths = this.getExistingPaths();
 
 			new Setting(contentEl)
 				.setName('Select from existing paths')
-				.setDesc('Choose a file or folder from your vault')
+				.setDesc('Choose a folder or note from your vault.')
 				.addDropdown(dropdown => {
 					dropdown.addOption('', 'Select a path');
-
-					// Add folders
-					paths.folders.forEach(folder => {
-						dropdown.addOption(folder, `📁 ${folder}`);
-					});
-
-					// Add separator
-					if (paths.folders.length > 0 && paths.files.length > 0) {
-						dropdown.addOption('---', '---');
-					}
-
-					// Add files (limit to first 50 for performance)
-					paths.files.slice(0, 50).forEach(file => {
-						dropdown.addOption(file, `📄 ${file}`);
-					});
-
+					// Folder values end in '/' so folder names containing a dot still match as folders
+					paths.folders.forEach(folder => dropdown.addOption(`${folder}/`, `📁 ${folder}`));
+					// Files are capped to keep the dropdown usable in large vaults
+					paths.files.slice(0, 50).forEach(file => dropdown.addOption(file, `📄 ${file}`));
 					dropdown.onChange((value) => {
-						if (value && value !== '---') {
-							inputEl.value = value;
-						}
+						if (value) inputEl.value = value;
 					});
 				});
 		}
@@ -1190,83 +909,47 @@ class ExclusionModal extends Modal {
 			.setDesc(this.getDescription())
 			.addText(text => {
 				inputEl = text.inputEl;
-				text
-					.setPlaceholder(this.getPlaceholder())
-					.onChange(() => {
-						// Value stored in inputEl
-					});
-
-				// Support Enter key to submit
+				text.setPlaceholder(this.getPlaceholder());
 				inputEl.addEventListener('keydown', (e: KeyboardEvent) => {
 					if (e.key === 'Enter') {
 						e.preventDefault();
 						handleSubmit();
 					}
 				});
-
-				// Auto-focus the input
 				window.setTimeout(() => inputEl.focus(), 50);
 			});
 
 		new Setting(contentEl)
 			.addButton(button => button
+				.setButtonText('Cancel')
+				.onClick(() => this.close()))
+			.addButton(button => button
 				.setButtonText('Add')
 				.setCta()
-				.onClick(handleSubmit)
-			)
-			.addButton(button => button
-				.setButtonText('Cancel')
-				.onClick(() => {
-					this.close();
-				})
-			);
+				.onClick(handleSubmit));
 	}
 
-	/**
-	 * Get existing file and folder paths from the vault
-	 */
 	private getExistingPaths(): { files: string[]; folders: string[] } {
-		const files: string[] = [];
-		const folders: string[] = [];
-
-		const allFiles = this.app.vault.getFiles();
-		const allFolders = this.app.vault.getAllLoadedFiles()
-			.filter(f => f instanceof TFolder);
-
-		// Get all markdown files
-		allFiles.forEach(file => {
-			if (file.extension === 'md') {
-				files.push(file.path);
-			}
-		});
-
-		// Get all folders
-		allFolders.forEach(folder => {
-			if (folder.path !== '/') {
-				folders.push(folder.path);
-			}
-		});
-
-		// Sort alphabetically
-		files.sort();
-		folders.sort();
-
+		const files = this.app.vault.getMarkdownFiles().map(f => f.path).sort();
+		const folders = this.app.vault.getAllLoadedFiles()
+			.filter((f): f is TFolder => f instanceof TFolder && !f.isRoot())
+			.map(f => f.path)
+			.sort();
 		return { files, folders };
 	}
 
 	onClose(): void {
-		const { contentEl } = this;
-		contentEl.empty();
+		this.contentEl.empty();
 	}
 
 	private getDescription(): string {
 		switch (this.type) {
 			case 'path':
-				return 'Enter exact file path or folder path (e.g., "folder/file.md" or "folder/")';
+				return 'A file path or folder path, e.g. "folder/note.md" or "folder/".';
 			case 'glob':
-				return 'Enter glob pattern (e.g., "*.md", "drafts/**", "**/*.tmp")';
+				return 'A glob pattern, e.g. "*.md", "drafts/**" or "**/*.tmp".';
 			case 'tag':
-				return 'Enter tag name (with or without #)';
+				return 'A tag name, with or without #.';
 		}
 	}
 

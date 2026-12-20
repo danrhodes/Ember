@@ -656,6 +656,13 @@ Last accessed: ${new Date(heatData.metrics.lastAccessed).toLocaleDateString()}`;
 	}
 
 	/**
+	 * Get the archival manager (snapshots)
+	 */
+	getArchivalManager(): ArchivalManager {
+		return this.archivalManager;
+	}
+
+	/**
 	 * Get PropertyStorageManager instance (for settings UI)
 	 */
 	getPropertyStorageManager(): PropertyStorageManager {
