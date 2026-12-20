@@ -244,7 +244,7 @@ export class EmberSettingTab extends PluginSettingTab {
 		});
 
 		// Weight sum display - create it BEFORE the sliders so it can be updated
-		this.weightSumEl = containerEl.createEl('div', {
+		this.weightSumEl = containerEl.createDiv({
 			cls: 'ember-weight-sum',
 			text: this.getWeightSumText()
 		});
@@ -631,7 +631,7 @@ export class EmberSettingTab extends PluginSettingTab {
 	private addExclusionList(containerEl: HTMLElement, type: 'path' | 'glob' | 'tag'): void {
 		const rules = this.plugin.settings.exclusionRules.filter(r => r.type === type);
 
-		const listContainer = containerEl.createEl('div', {
+		const listContainer = containerEl.createDiv({
 			cls: `ember-exclusion-list-${type}`
 		});
 
@@ -943,8 +943,8 @@ export class EmberSettingTab extends PluginSettingTab {
 	 */
 	private createStatItem(container: HTMLElement, label: string, value: string): void {
 		const item = container.createDiv({ cls: 'ember-stat-item' });
-		item.createEl('span', { text: label, cls: 'ember-stat-label' });
-		item.createEl('span', { text: value, cls: 'ember-stat-value' });
+		item.createSpan({ text: label, cls: 'ember-stat-label' });
+		item.createSpan({ text: value, cls: 'ember-stat-value' });
 	}
 
 	/**
@@ -1047,7 +1047,7 @@ export class EmberSettingTab extends PluginSettingTab {
 				.setIcon('upload')
 				.onClick(() => {
 					// Create file input element
-					const input = document.createElement('input');
+					const input = createEl('input');
 					input.type = 'file';
 					input.accept = '.json';
 					input.onchange = (e: Event) => {
@@ -1231,7 +1231,7 @@ class ExclusionModal extends Modal {
 				});
 
 				// Auto-focus the input
-				setTimeout(() => inputEl.focus(), 50);
+				window.setTimeout(() => inputEl.focus(), 50);
 			});
 
 		new Setting(contentEl)

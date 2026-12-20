@@ -71,7 +71,7 @@ export class EditorHeatBanner {
 		}
 
 		// Find the content container - use a small delay to ensure DOM is ready
-		setTimeout(() => {
+		window.setTimeout(() => {
 			// Double-check banner doesn't exist after timeout
 			const stillExistingBanner = this.activeBanners.get(file.path);
 			if (stillExistingBanner && stillExistingBanner.isConnected) {
@@ -162,7 +162,7 @@ export class EditorHeatBanner {
 	 * Create the banner element
 	 */
 	private createBanner(filePath: string, heatScore: number): HTMLElement {
-		const banner = document.createElement('div');
+		const banner = createDiv();
 		banner.addClass('ember-editor-heat-banner');
 
 		const heatLevel = this.heatManager.getHeatLevel(heatScore);
@@ -176,19 +176,19 @@ export class EditorHeatBanner {
 		}
 
 		// Heat indicator
-		const indicator = banner.createEl('div', { cls: 'ember-heat-indicator' });
-		indicator.createEl('span', {
+		const indicator = banner.createDiv({ cls: 'ember-heat-indicator' });
+		indicator.createSpan({
 			cls: 'ember-heat-icon',
 			text: this.getHeatIcon(heatLevel)
 		});
 
 		// Heat info
-		const info = banner.createEl('div', { cls: 'ember-heat-info' });
-		info.createEl('span', {
+		const info = banner.createDiv({ cls: 'ember-heat-info' });
+		info.createSpan({
 			cls: 'ember-heat-label',
 			text: `${heatLevel.toUpperCase()} `
 		});
-		info.createEl('span', {
+		info.createSpan({
 			cls: 'ember-heat-score',
 			text: `${Math.round(heatScore)}`
 		});
@@ -196,20 +196,20 @@ export class EditorHeatBanner {
 		// Quick stats
 		const heatData = this.heatManager.getHeatData(filePath);
 		if (heatData) {
-			const stats = banner.createEl('div', { cls: 'ember-heat-stats' });
+			const stats = banner.createDiv({ cls: 'ember-heat-stats' });
 
-			stats.createEl('span', {
+			stats.createSpan({
 				cls: 'ember-heat-stat',
 				text: `${heatData.metrics.accessCount} views`
 			});
 
-			stats.createEl('span', {
+			stats.createSpan({
 				cls: 'ember-heat-stat',
 				text: `${heatData.metrics.editCount} edits`
 			});
 
 			if (heatData.metrics.isFavorite) {
-				stats.createEl('span', {
+				stats.createSpan({
 					cls: 'ember-heat-stat ember-favorite',
 					text: '★ favorite'
 				});

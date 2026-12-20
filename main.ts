@@ -309,7 +309,7 @@ export default class EmberPlugin extends Plugin {
 		if (!saved) return result;
 
 		// Recursively merge saved settings into defaults
-		this.mergeDeep(result as unknown as Record<string, unknown>, saved as unknown as Record<string, unknown>);
+		this.mergeDeep(result as unknown as Record<string, unknown>, saved);
 
 		return result;
 	}

@@ -227,7 +227,7 @@ export class VisualRenderer {
 		}
 
 		// Create icon element
-		const iconEl = document.createElement('span');
+		const iconEl = createSpan();
 		iconEl.addClass('ember-heat-icon');
 		iconEl.textContent = icon;
 		iconEl.setCssProps({ 'color': color, 'margin-right': '4px' });

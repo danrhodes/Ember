@@ -76,7 +76,7 @@ export class HotFilesView extends ItemView {
 		container.empty();
 
 		// Add header
-		const header = container.createEl('div', { cls: 'ember-panel-header' });
+		const header = container.createDiv({ cls: 'ember-panel-header' });
 		header.createEl('h4', { text: 'Hot files' });
 
 		const timeWindowDays = this.settings.hotFilesTimeWindow;
@@ -84,13 +84,13 @@ export class HotFilesView extends ItemView {
 			? 'Files active in the last day'
 			: `Files active in the last ${timeWindowDays} days`;
 
-		header.createEl('div', {
+		header.createDiv({
 			cls: 'ember-panel-subtitle',
 			text: subtitle
 		});
 
 		// Add search input
-		const searchContainer = container.createEl('div', { cls: 'ember-search-container' });
+		const searchContainer = container.createDiv({ cls: 'ember-search-container' });
 		const searchInput = searchContainer.createEl('input', {
 			cls: 'ember-search-input',
 			type: 'text',
@@ -140,7 +140,7 @@ export class HotFilesView extends ItemView {
 			const emptyText = this.searchQuery.trim()
 				? `No files match "${this.searchQuery}"`
 				: `No files accessed in the last ${timeWindowDays} day${timeWindowDays > 1 ? 's' : ''}. Start working to see activity!`;
-			container.createEl('div', {
+			container.createDiv({
 				cls: 'ember-empty-state',
 				text: emptyText
 			});
@@ -148,13 +148,13 @@ export class HotFilesView extends ItemView {
 		}
 
 		// Create file list
-		const listEl = container.createEl('div', { cls: 'ember-file-list' });
+		const listEl = container.createDiv({ cls: 'ember-file-list' });
 
 		for (let i = 0; i < hotFiles.length; i++) {
 			const heatData = hotFiles[i];
 			const rank = i + 1;
 
-			const itemEl = listEl.createEl('div', { cls: 'ember-hot-file-item' });
+			const itemEl = listEl.createDiv({ cls: 'ember-hot-file-item' });
 
 			// Checkbox for batch operations (only in batch mode)
 			if (this.batchMode) {
@@ -175,13 +175,13 @@ export class HotFilesView extends ItemView {
 			}
 
 			// Rank badge
-			itemEl.createEl('span', {
+			itemEl.createSpan({
 				cls: 'ember-rank-badge',
 				text: `${rank}`
 			});
 
 			// File name (clickable)
-			const fileNameEl = itemEl.createEl('div', { cls: 'ember-file-name' });
+			const fileNameEl = itemEl.createDiv({ cls: 'ember-file-name' });
 
 			const linkEl = fileNameEl.createEl('a', {
 				cls: 'ember-file-link',
@@ -194,17 +194,17 @@ export class HotFilesView extends ItemView {
 			});
 
 			// Stats row
-			const statsEl = itemEl.createEl('div', { cls: 'ember-file-stats' });
+			const statsEl = itemEl.createDiv({ cls: 'ember-file-stats' });
 
 			// Last accessed time
-			statsEl.createEl('span', {
+			statsEl.createSpan({
 				cls: 'ember-stat-item',
 				text: this.formatTimeAgo(heatData.metrics.lastAccessed)
 			});
 
 			// Heat score
 			const heatLevel = this.heatManager.getHeatLevel(heatData.heatScore);
-			statsEl.createEl('span', {
+			statsEl.createSpan({
 				cls: `ember-heat-badge ${this.getHeatBadgeClass(heatLevel)}`,
 				text: `${Math.round(heatData.heatScore)}`
 			});
@@ -212,7 +212,7 @@ export class HotFilesView extends ItemView {
 			// Momentum indicator
 			const momentum = this.calculateMomentum(heatData.path, heatData.heatScore);
 			if (momentum !== 'stable') {
-				const momentumIcon = statsEl.createEl('span', {
+				const momentumIcon = statsEl.createSpan({
 					cls: `ember-momentum-indicator ember-momentum-${momentum}`,
 					text: this.getMomentumIcon(momentum)
 				});
@@ -223,7 +223,7 @@ export class HotFilesView extends ItemView {
 
 			// Favorite indicator
 			if (heatData.metrics.isFavorite) {
-				statsEl.createEl('span', {
+				statsEl.createSpan({
 					cls: 'ember-favorite-indicator',
 					text: '★'
 				});
@@ -243,7 +243,7 @@ export class HotFilesView extends ItemView {
 		}
 
 		// Add refresh timestamp
-		const footer = container.createEl('div', { cls: 'ember-panel-footer' });
+		const footer = container.createDiv({ cls: 'ember-panel-footer' });
 		footer.createEl('small', {
 			text: `Last updated: ${new Date().toLocaleTimeString()}`
 		});
@@ -371,7 +371,7 @@ export class HotFilesView extends ItemView {
 		const existingControls = container.querySelector('.ember-batch-controls');
 		if (existingControls) existingControls.remove();
 
-		const controlsContainer = container.createEl('div', { cls: 'ember-batch-controls' });
+		const controlsContainer = container.createDiv({ cls: 'ember-batch-controls' });
 
 		// Batch mode toggle
 		const toggleButton = controlsContainer.createEl('button', {
@@ -388,13 +388,13 @@ export class HotFilesView extends ItemView {
 		// Show action buttons only in batch mode
 		if (this.batchMode) {
 			// Selection counter
-			controlsContainer.createEl('span', {
+			controlsContainer.createSpan({
 				cls: 'ember-selection-counter',
 				text: `${this.selectedFiles.size} selected`
 			});
 
 			// Action buttons
-			const actionsContainer = controlsContainer.createEl('div', { cls: 'ember-batch-actions' });
+			const actionsContainer = controlsContainer.createDiv({ cls: 'ember-batch-actions' });
 
 			// Select all button
 			const selectAllBtn = actionsContainer.createEl('button', {
