@@ -261,7 +261,7 @@ export class ExportImportManager {
 			return backupPath;
 		} catch (error) {
 			console.error('Ember: Failed to create backup:', error);
-			throw new Error('Failed to create backup');
+			throw new Error('Failed to create backup', { cause: error });
 		}
 	}
 

@@ -77,7 +77,7 @@ export class StatisticsView extends ItemView {
 		container.addClass('ember-statistics-panel');
 
 		// Get all heat data
-		let allHeatData: HeatData[] = [];
+		let allHeatData: HeatData[];
 
 		try {
 			allHeatData = Array.from(this.heatManager.getAllHeatData().values());
