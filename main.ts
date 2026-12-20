@@ -1,5 +1,5 @@
 import { Plugin, TFile, Menu, Notice, MarkdownView } from 'obsidian';
-import { EmberSettings, DEFAULT_SETTINGS, VisualizationMode } from './types';
+import { EmberSettings, DEFAULT_SETTINGS, VisualizationMode, EmberPluginData } from './types';
 import { HeatManager } from './managers/heat-manager';
 import { MetricsManager } from './managers/metrics-manager';
 import { DecayManager } from './managers/decay-manager';
@@ -37,6 +37,7 @@ export default class EmberPlugin extends Plugin {
 	private decayManager: DecayManager;
 	private exclusionManager: ExclusionManager;
 	private dataStore: DataStore;
+	private ribbonIcons: HTMLElement[] = [];
 	private archivalManager: ArchivalManager;
 	private exportImportManager: ExportImportManager;
 	private propertyStorageManager: PropertyStorageManager;
@@ -153,24 +154,26 @@ export default class EmberPlugin extends Plugin {
 		this.addSettingTab(new EmberSettingTab(this.app, this));
 
 		// 18. Add ribbon icon to open Popular Files view
-		this.addRibbonIcon('activity', 'Open popular files', () => {
+		this.ribbonIcons.push(this.addRibbonIcon('activity', 'Open popular files', () => {
 			void this.activatePopularFilesView();
-		});
+		}));
 
 		// 19. Add ribbon icon to open Hot Files view
-		this.addRibbonIcon('flame', 'Open hot files', () => {
+		this.ribbonIcons.push(this.addRibbonIcon('flame', 'Open hot files', () => {
 			void this.activateHotFilesView();
-		});
+		}));
 
 		// 20. Add ribbon icon to open Statistics view
-		this.addRibbonIcon('bar-chart-2', 'Open statistics', () => {
+		this.ribbonIcons.push(this.addRibbonIcon('bar-chart-2', 'Open statistics', () => {
 			void this.activateStatisticsView();
-		});
+		}));
 
 		// 21. Add ribbon icon to open Timeline view
-		this.addRibbonIcon('history', 'Open timeline', () => {
+		this.ribbonIcons.push(this.addRibbonIcon('history', 'Open timeline', () => {
 			void this.activateTimelineView();
-		});
+		}));
+
+		this.applyUiSettings();
 
 		// 23. Add commands
 		this.addCommand({
@@ -248,7 +251,7 @@ export default class EmberPlugin extends Plugin {
 		// 24. Register file menu (context menu) events
 		this.registerEvent(
 			this.app.workspace.on('file-menu', (menu, file) => {
-				if (file instanceof TFile) {
+				if (file instanceof TFile && this.settings.enableContextMenus) {
 					this.addFileMenuItems(menu, file);
 				}
 			})
@@ -256,6 +259,11 @@ export default class EmberPlugin extends Plugin {
 	}
 
 	onunload() {
+		const body = this.app.workspace.containerEl.doc.body;
+		body.removeClass('ember-no-animations');
+		body.style.removeProperty('--ember-hot-color');
+		body.style.removeProperty('--ember-cold-color');
+		body.style.removeProperty('--ember-opacity');
 
 		// Cleanup in reverse order of initialization
 
@@ -293,9 +301,9 @@ export default class EmberPlugin extends Plugin {
 	}
 
 	async loadSettings() {
-		const savedData = await this.loadData();
+		const savedData = (await this.loadData()) as EmberPluginData | null;
 		// Extract settings from the data object (data.json contains both settings and heatData)
-		const savedSettings = savedData?.settings;
+		const savedSettings = savedData?.settings ?? {};
 		this.settings = this.deepMerge(DEFAULT_SETTINGS, savedSettings);
 	}
 
@@ -309,7 +317,7 @@ export default class EmberPlugin extends Plugin {
 		if (!saved) return result;
 
 		// Recursively merge saved settings into defaults
-		this.mergeDeep(result as unknown as Record<string, unknown>, saved as unknown as Record<string, unknown>);
+		this.mergeDeep(result as unknown as Record<string, unknown>, saved);
 
 		return result;
 	}
@@ -341,14 +349,35 @@ export default class EmberPlugin extends Plugin {
 		}
 	}
 
+	/**
+	 * Apply settings that act directly on the UI (ribbon icons, animations).
+	 * Called on load and after every settings change.
+	 */
+	private applyUiSettings(): void {
+		for (const icon of this.ribbonIcons) {
+			icon.toggle(this.settings.showRibbonIcon);
+		}
+		// These live on the main window's body (not whichever window has focus)
+		const body = this.app.workspace.containerEl.doc.body;
+		body.toggleClass('ember-no-animations', !this.settings.enableAnimations);
+		// styles.css declares these with defaults; the settings were never applied before
+		body.setCssProps({
+			'--ember-hot-color': this.settings.standardMode.hotColor,
+			'--ember-cold-color': this.settings.standardMode.coldColor,
+			'--ember-opacity': String(this.settings.opacity / 100)
+		});
+	}
+
 	async saveSettings() {
 		// Load existing data to preserve heatData
-		const existingData = await this.loadData() || {};
+		const existingData = ((await this.loadData()) as EmberPluginData | null) ?? {};
 		// Save settings while preserving heatData
 		await this.saveData({
 			...existingData,
 			settings: this.settings
 		});
+
+		this.applyUiSettings();
 
 		// Notify all components of settings changes
 		if (this.heatManager) this.heatManager.updateSettings(this.settings);
@@ -624,6 +653,13 @@ Last accessed: ${new Date(heatData.metrics.lastAccessed).toLocaleDateString()}`;
 	 */
 	getExportImportManager(): ExportImportManager {
 		return this.exportImportManager;
+	}
+
+	/**
+	 * Get the archival manager (snapshots)
+	 */
+	getArchivalManager(): ArchivalManager {
+		return this.archivalManager;
 	}
 
 	/**

@@ -116,7 +116,7 @@ export class TimelineView extends ItemView {
 	 * Show empty state when no snapshots exist
 	 */
 	private showEmptyState(container: HTMLElement): void {
-		const emptyState = container.createEl('div', { cls: 'ember-empty-state' });
+		const emptyState = container.createDiv({ cls: 'ember-empty-state' });
 		emptyState.createEl('h3', { text: 'No historical data' });
 		emptyState.createEl('p', { text: 'Snapshots will appear here once the archival system creates them.' });
 		emptyState.createEl('p', {
@@ -136,15 +136,15 @@ export class TimelineView extends ItemView {
 	 * Create header section
 	 */
 	private createHeader(container: HTMLElement): void {
-		const header = container.createEl('div', { cls: 'ember-panel-header' });
+		const header = container.createDiv({ cls: 'ember-panel-header' });
 		header.createEl('h4', { text: 'Heat timeline' });
 
-		this.historyIndicator = header.createEl('div', { cls: 'ember-history-indicator' });
-		this.historyIndicator.setCssStyles({ display: 'none' });
-		this.historyIndicator.createEl('span', { text: 'Viewing history' });
+		this.historyIndicator = header.createDiv({ cls: 'ember-history-indicator' });
+		this.historyIndicator.hide();
+		this.historyIndicator.createSpan({ text: 'Viewing history' });
 
-		const subtitle = header.createEl('div', { cls: 'ember-panel-subtitle' });
-		this.snapshotCount = subtitle.createEl('span', {
+		const subtitle = header.createDiv({ cls: 'ember-panel-subtitle' });
+		this.snapshotCount = subtitle.createSpan({
 			text: `${this.snapshots.length} snapshots available`
 		});
 	}
@@ -153,14 +153,14 @@ export class TimelineView extends ItemView {
 	 * Create timeline scrubber controls
 	 */
 	private createTimelineControls(container: HTMLElement): void {
-		const controlsContainer = container.createEl('div', { cls: 'ember-timeline-controls' });
+		const controlsContainer = container.createDiv({ cls: 'ember-timeline-controls' });
 
 		// Date display
-		const dateContainer = controlsContainer.createEl('div', { cls: 'ember-timeline-date' });
+		const dateContainer = controlsContainer.createDiv({ cls: 'ember-timeline-date' });
 		this.dateDisplay = dateContainer.createEl('h2', { text: 'Current' });
 
 		// Timeline slider
-		const sliderContainer = controlsContainer.createEl('div', { cls: 'ember-timeline-slider-container' });
+		const sliderContainer = controlsContainer.createDiv({ cls: 'ember-timeline-slider-container' });
 
 		this.timelineSlider = sliderContainer.createEl('input', {
 			type: 'range',
@@ -173,18 +173,18 @@ export class TimelineView extends ItemView {
 		this.timelineSlider.step = '1';
 
 		// Slider labels
-		const labelsContainer = sliderContainer.createEl('div', { cls: 'ember-timeline-labels' });
+		const labelsContainer = sliderContainer.createDiv({ cls: 'ember-timeline-labels' });
 
 		if (this.snapshots.length > 0) {
 			const firstSnapshot = this.snapshots[0];
 			const lastSnapshot = this.snapshots[this.snapshots.length - 1];
 
-			labelsContainer.createEl('span', {
+			labelsContainer.createSpan({
 				text: this.formatDate(firstSnapshot.timestamp),
 				cls: 'ember-timeline-label-start'
 			});
 
-			labelsContainer.createEl('span', {
+			labelsContainer.createSpan({
 				text: lastSnapshot.date,
 				cls: 'ember-timeline-label-end'
 			});
@@ -201,7 +201,7 @@ export class TimelineView extends ItemView {
 		});
 
 		// Navigation buttons
-		const navButtons = controlsContainer.createEl('div', { cls: 'ember-timeline-nav' });
+		const navButtons = controlsContainer.createDiv({ cls: 'ember-timeline-nav' });
 
 		const prevBtn = navButtons.createEl('button', { text: 'Previous' });
 		prevBtn.title = 'Go to previous snapshot in timeline';
@@ -223,19 +223,19 @@ export class TimelineView extends ItemView {
 	 * Create comparison view showing heat changes
 	 */
 	private createComparisonView(container: HTMLElement): void {
-		this.comparisonContainer = container.createEl('div', { cls: 'ember-comparison-container' });
+		this.comparisonContainer = container.createDiv({ cls: 'ember-comparison-container' });
 
 		this.comparisonContainer.createEl('h3', { text: 'Heat comparison' });
 
 		// This will be populated when a snapshot is loaded
-		this.comparisonContainer.createEl('div', { cls: 'ember-stats-grid' });
+		this.comparisonContainer.createDiv({ cls: 'ember-stats-grid' });
 	}
 
 	/**
 	 * Create action buttons
 	 */
 	private createActionButtons(container: HTMLElement): void {
-		const actionsContainer = container.createEl('div', { cls: 'ember-timeline-actions' });
+		const actionsContainer = container.createDiv({ cls: 'ember-timeline-actions' });
 
 		const returnBtn = actionsContainer.createEl('button', {
 			text: 'Return to current',
@@ -251,7 +251,7 @@ export class TimelineView extends ItemView {
 		exportBtn.addEventListener('click', () => this.exportCurrentSnapshot());
 
 		// Warning message
-		const warning = actionsContainer.createEl('div', { cls: 'ember-timeline-warning' });
+		const warning = actionsContainer.createDiv({ cls: 'ember-timeline-warning' });
 		warning.createEl('p', {
 			text: 'When viewing historical data, the visual renderer shows the heat state from that time.'
 		});
@@ -270,10 +270,10 @@ export class TimelineView extends ItemView {
 		// Update date display
 		if (snapshot.date === 'Current') {
 			this.dateDisplay.textContent = 'Current';
-			this.historyIndicator.setCssStyles({ display: 'none' });
+			this.historyIndicator.hide();
 		} else {
 			this.dateDisplay.textContent = this.formatDateLong(snapshot.timestamp);
-			this.historyIndicator.setCssStyles({ display: 'block' });
+			this.historyIndicator.show();
 		}
 
 		// Update slider position
@@ -356,13 +356,13 @@ export class TimelineView extends ItemView {
 		container: HTMLElement,
 		label: string,
 		value: string,
-		icon: string
+		_icon: string
 	): void {
-		const card = container.createEl('div', { cls: 'ember-stat-card' });
+		const card = container.createDiv({ cls: 'ember-stat-card' });
 
-		const content = card.createEl('div', { cls: 'ember-stat-content' });
-		content.createEl('div', { cls: 'ember-stat-value', text: value });
-		content.createEl('div', { cls: 'ember-stat-label', text: label });
+		const content = card.createDiv({ cls: 'ember-stat-content' });
+		content.createDiv({ cls: 'ember-stat-value', text: value });
+		content.createDiv({ cls: 'ember-stat-label', text: label });
 	}
 
 	/**
@@ -487,10 +487,10 @@ export class TimelineView extends ItemView {
 		}
 
 		const container = this.containerEl.children[1] as HTMLElement;
-		this.loadingOverlay = container.createEl('div', { cls: 'ember-loading-overlay' });
+		this.loadingOverlay = container.createDiv({ cls: 'ember-loading-overlay' });
 
-		this.loadingOverlay.createEl('div', { cls: 'ember-loading-spinner' });
-		this.loadingOverlay.createEl('div', {
+		this.loadingOverlay.createDiv({ cls: 'ember-loading-spinner' });
+		this.loadingOverlay.createDiv({
 			cls: 'ember-loading-text',
 			text: message
 		});

@@ -77,7 +77,7 @@ export class StatisticsView extends ItemView {
 		container.addClass('ember-statistics-panel');
 
 		// Get all heat data
-		let allHeatData: HeatData[] = [];
+		let allHeatData: HeatData[];
 
 		try {
 			allHeatData = Array.from(this.heatManager.getAllHeatData().values());
@@ -90,16 +90,16 @@ export class StatisticsView extends ItemView {
 		}
 
 		// Header
-		const header = container.createEl('div', { cls: 'ember-panel-header' });
+		const header = container.createDiv({ cls: 'ember-panel-header' });
 		header.createEl('h4', { text: 'Vault statistics' });
-		header.createEl('div', {
+		header.createDiv({
 			text: `Last updated: ${new Date().toLocaleTimeString()}`,
 			cls: 'ember-panel-subtitle'
 		});
 
 		// Empty state
 		if (allHeatData.length === 0) {
-			const emptyState = container.createEl('div', { cls: 'ember-empty-state' });
+			const emptyState = container.createDiv({ cls: 'ember-empty-state' });
 			emptyState.createEl('h3', { text: 'No statistics yet' });
 			emptyState.createEl('p', { text: 'Heat data will appear as you use your vault.' });
 			const tipsList = emptyState.createEl('ul', { cls: 'ember-empty-tips' });
@@ -132,7 +132,7 @@ export class StatisticsView extends ItemView {
 			this.renderSessionStats(container, allHeatData);
 
 			// Footer
-			const footer = container.createEl('div', { cls: 'ember-panel-footer' });
+			const footer = container.createDiv({ cls: 'ember-panel-footer' });
 			footer.createEl('small', { text: 'Ember - dynamic heat tracking' });
 		} catch (error) {
 			console.error('Ember Statistics: Error rendering sections', error);
@@ -146,10 +146,10 @@ export class StatisticsView extends ItemView {
 	 * Render overview statistics
 	 */
 	private renderOverview(container: HTMLElement, allHeatData: HeatData[]): void {
-		const section = container.createEl('div', { cls: 'ember-stats-section' });
+		const section = container.createDiv({ cls: 'ember-stats-section' });
 		section.createEl('h3', { text: 'Overview' });
 
-		const statsGrid = section.createEl('div', { cls: 'ember-stats-grid' });
+		const statsGrid = section.createDiv({ cls: 'ember-stats-grid' });
 
 		// Total files tracked
 		this.createStatCard(statsGrid, 'Total files', allHeatData.length.toString(), 'file');
@@ -175,7 +175,7 @@ export class StatisticsView extends ItemView {
 	 * Render heat distribution chart
 	 */
 	private renderHeatDistribution(container: HTMLElement, allHeatData: HeatData[]): void {
-		const section = container.createEl('div', { cls: 'ember-stats-section' });
+		const section = container.createDiv({ cls: 'ember-stats-section' });
 		section.createEl('h3', { text: 'Heat distribution' });
 
 		// Categorize files by heat level
@@ -187,7 +187,7 @@ export class StatisticsView extends ItemView {
 			cold: allHeatData.filter(d => d.heatScore < 20).length
 		};
 
-		const chartContainer = section.createEl('div', { cls: 'ember-distribution-chart' });
+		const chartContainer = section.createDiv({ cls: 'ember-distribution-chart' });
 
 		// Create horizontal bar chart
 		const total = allHeatData.length;
@@ -202,7 +202,7 @@ export class StatisticsView extends ItemView {
 	 * Render activity trends with line chart
 	 */
 	private renderActivityTrends(container: HTMLElement, allHeatData: HeatData[]): void {
-		const section = container.createEl('div', { cls: 'ember-stats-section' });
+		const section = container.createDiv({ cls: 'ember-stats-section' });
 		section.createEl('h3', { text: 'Activity trends (last 7 days)' });
 
 		// Calculate daily activity for the last 7 days
@@ -210,7 +210,7 @@ export class StatisticsView extends ItemView {
 		const oneDay = 24 * 60 * 60 * 1000;
 		const days = 7;
 
-		const dailyActivity = new Array(days).fill(0);
+		const dailyActivity = new Array<number>(days).fill(0);
 		const dailyLabels: string[] = [];
 
 		// Generate labels (last 7 days)
@@ -233,7 +233,7 @@ export class StatisticsView extends ItemView {
 		this.renderLineChart(section, dailyActivity, dailyLabels);
 
 		// Momentum stats
-		const statsGrid = section.createEl('div', { cls: 'ember-stats-grid', attr: { style: 'margin-top: 16px;' } });
+		const statsGrid = section.createDiv({ cls: 'ember-stats-grid', attr: { style: 'margin-top: 16px;' } });
 
 		const recentWindow = this.settings.hotFilesTimeWindow * 24 * 60 * 60 * 1000;
 
@@ -262,7 +262,7 @@ export class StatisticsView extends ItemView {
 	 * Render top folders by activity
 	 */
 	private renderTopFolders(container: HTMLElement, allHeatData: HeatData[]): void {
-		const section = container.createEl('div', { cls: 'ember-stats-section' });
+		const section = container.createDiv({ cls: 'ember-stats-section' });
 		section.createEl('h3', { text: 'Top folders by activity' });
 
 		// Group by folder
@@ -291,32 +291,32 @@ export class StatisticsView extends ItemView {
 			.sort((a, b) => b.avgHeat - a.avgHeat)
 			.slice(0, 5);
 
-		const listContainer = section.createEl('div', { cls: 'ember-folder-list' });
+		const listContainer = section.createDiv({ cls: 'ember-folder-list' });
 
 		sortedFolders.forEach((item, index) => {
-			const folderItem = listContainer.createEl('div', { cls: 'ember-folder-item' });
+			const folderItem = listContainer.createDiv({ cls: 'ember-folder-item' });
 
 			// Rank
-			folderItem.createEl('span', {
+			folderItem.createSpan({
 				text: `${index + 1}`,
 				cls: 'ember-rank-badge'
 			});
 
 			// Folder name and stats
-			const folderInfo = folderItem.createEl('div', { cls: 'ember-folder-info' });
-			folderInfo.createEl('div', {
+			const folderInfo = folderItem.createDiv({ cls: 'ember-folder-info' });
+			folderInfo.createDiv({
 				text: item.folder,
 				cls: 'ember-folder-name'
 			});
-			folderInfo.createEl('div', {
+			folderInfo.createDiv({
 				text: `${item.count} files • avg heat: ${item.avgHeat.toFixed(1)}`,
 				cls: 'ember-folder-stats'
 			});
 
 			// Heat bar
-			const heatBar = folderItem.createEl('div', { cls: 'ember-folder-heat-bar' });
+			const heatBar = folderItem.createDiv({ cls: 'ember-folder-heat-bar' });
 			const percentage = Math.min(100, item.avgHeat);
-			heatBar.createEl('div', {
+			heatBar.createDiv({
 				cls: 'ember-folder-heat-fill',
 				attr: { style: `width: ${percentage}%` }
 			});
@@ -327,7 +327,7 @@ export class StatisticsView extends ItemView {
 	 * Render session statistics
 	 */
 	private renderSessionStats(container: HTMLElement, allHeatData: HeatData[]): void {
-		const section = container.createEl('div', { cls: 'ember-stats-section' });
+		const section = container.createDiv({ cls: 'ember-stats-section' });
 		section.createEl('h3', { text: 'Recent activity' });
 
 		const now = Date.now();
@@ -339,7 +339,7 @@ export class StatisticsView extends ItemView {
 		const thisWeek = allHeatData.filter(d => d.metrics.lastAccessed > now - oneWeek).length;
 		const thisMonth = allHeatData.filter(d => d.metrics.lastAccessed > now - oneMonth).length;
 
-		const statsGrid = section.createEl('div', { cls: 'ember-stats-grid' });
+		const statsGrid = section.createDiv({ cls: 'ember-stats-grid' });
 
 		this.createStatCard(statsGrid, 'Today', today.toString(), 'calendar-clock');
 		this.createStatCard(statsGrid, 'This week', thisWeek.toString(), 'calendar-days');
@@ -356,22 +356,22 @@ export class StatisticsView extends ItemView {
 		icon: string,
 		color?: string
 	): void {
-		const card = container.createEl('div', { cls: 'ember-stat-card' });
+		const card = container.createDiv({ cls: 'ember-stat-card' });
 
 		if (color) {
 			card.style.borderLeftColor = color;
 		}
 
-		const iconEl = card.createEl('div', { cls: 'ember-stat-icon' });
+		const iconEl = card.createDiv({ cls: 'ember-stat-icon' });
 		const svgEl = iconEl.createSvg('svg');
 		svgEl.addClass('svg-icon');
 		svgEl.addClass(`lucide-${icon}`);
 		const useEl = svgEl.createSvg('use');
 		useEl.setAttr('href', `#lucide-${icon}`);
 
-		const content = card.createEl('div', { cls: 'ember-stat-content' });
-		content.createEl('div', { text: value, cls: 'ember-stat-value' });
-		content.createEl('div', { text: label, cls: 'ember-stat-label' });
+		const content = card.createDiv({ cls: 'ember-stat-content' });
+		content.createDiv({ text: value, cls: 'ember-stat-value' });
+		content.createDiv({ text: label, cls: 'ember-stat-label' });
 	}
 
 	/**
@@ -384,23 +384,23 @@ export class StatisticsView extends ItemView {
 		total: number,
 		color: string
 	): void {
-		const barContainer = container.createEl('div', { cls: 'ember-distribution-bar' });
+		const barContainer = container.createDiv({ cls: 'ember-distribution-bar' });
 
 		// Label and count
-		const labelEl = barContainer.createEl('div', { cls: 'ember-distribution-label' });
-		labelEl.createEl('span', { text: label });
-		labelEl.createEl('span', { text: `${count}`, cls: 'ember-distribution-count' });
+		const labelEl = barContainer.createDiv({ cls: 'ember-distribution-label' });
+		labelEl.createSpan({ text: label });
+		labelEl.createSpan({ text: `${count}`, cls: 'ember-distribution-count' });
 
 		// Bar
-		const barBg = barContainer.createEl('div', { cls: 'ember-distribution-bar-bg' });
+		const barBg = barContainer.createDiv({ cls: 'ember-distribution-bar-bg' });
 		const percentage = total > 0 ? (count / total) * 100 : 0;
-		barBg.createEl('div', {
+		barBg.createDiv({
 			cls: 'ember-distribution-bar-fill',
 			attr: { style: `width: ${percentage}%; background-color: ${color}` }
 		});
 
 		// Percentage
-		barContainer.createEl('div', {
+		barContainer.createDiv({
 			text: `${percentage.toFixed(1)}%`,
 			cls: 'ember-distribution-percentage'
 		});
@@ -410,34 +410,34 @@ export class StatisticsView extends ItemView {
 	 * Render line chart for activity trends
 	 */
 	private renderLineChart(container: HTMLElement, data: number[], labels: string[]): void {
-		const chartContainer = container.createEl('div', { cls: 'ember-line-chart' });
+		const chartContainer = container.createDiv({ cls: 'ember-line-chart' });
 
 		// Calculate max value for scaling
 		const maxValue = Math.max(...data, 1);
 		const chartHeight = 120;
 
 		// Create SVG-like chart using divs
-		const chartArea = chartContainer.createEl('div', { cls: 'ember-chart-area' });
+		const chartArea = chartContainer.createDiv({ cls: 'ember-chart-area' });
 
 		// Create bars for each day
 		data.forEach((value, index) => {
-			const barContainer = chartArea.createEl('div', { cls: 'ember-chart-bar-container' });
+			const barContainer = chartArea.createDiv({ cls: 'ember-chart-bar-container' });
 
 			// Bar
 			const barHeight = (value / maxValue) * chartHeight;
-			const bar = barContainer.createEl('div', {
+			const bar = barContainer.createDiv({
 				cls: 'ember-chart-bar',
 				attr: { style: `height: ${barHeight}px` }
 			});
 
 			// Value label on hover
-			bar.createEl('span', {
+			bar.createSpan({
 				cls: 'ember-chart-value',
 				text: value.toString()
 			});
 
 			// Label
-			barContainer.createEl('div', {
+			barContainer.createDiv({
 				cls: 'ember-chart-label',
 				text: labels[index]
 			});
@@ -448,7 +448,7 @@ export class StatisticsView extends ItemView {
 	 * Render activity calendar (GitHub-style contribution graph)
 	 */
 	private renderActivityCalendar(container: HTMLElement, allHeatData: HeatData[]): void {
-		const section = container.createEl('div', { cls: 'ember-stats-section' });
+		const section = container.createDiv({ cls: 'ember-stats-section' });
 		section.createEl('h3', { text: 'Activity calendar (last 30 days)' });
 
 		const now = Date.now();
@@ -470,7 +470,7 @@ export class StatisticsView extends ItemView {
 		const maxActivity = Math.max(...Array.from(activityMap.values()), 1);
 
 		// Create calendar grid
-		const calendarGrid = section.createEl('div', { cls: 'ember-activity-calendar' });
+		const calendarGrid = section.createDiv({ cls: 'ember-activity-calendar' });
 
 		// Create 30 day cells (5 weeks x 7 days, showing last 30 days)
 		for (let i = days - 1; i >= 0; i--) {
@@ -481,7 +481,7 @@ export class StatisticsView extends ItemView {
 			// Calculate intensity level (0-4)
 			const intensity = activity === 0 ? 0 : Math.min(4, Math.ceil((activity / maxActivity) * 4));
 
-			calendarGrid.createEl('div', {
+			calendarGrid.createDiv({
 				cls: `ember-calendar-cell ember-calendar-intensity-${intensity}`,
 				attr: {
 					'data-date': date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
@@ -492,23 +492,23 @@ export class StatisticsView extends ItemView {
 		}
 
 		// Add legend
-		const legend = section.createEl('div', { cls: 'ember-calendar-legend' });
-		legend.createEl('span', { text: 'Less', cls: 'ember-legend-label' });
+		const legend = section.createDiv({ cls: 'ember-calendar-legend' });
+		legend.createSpan({ text: 'Less', cls: 'ember-legend-label' });
 		for (let i = 0; i <= 4; i++) {
-			legend.createEl('div', { cls: `ember-calendar-cell ember-calendar-intensity-${i}` });
+			legend.createDiv({ cls: `ember-calendar-cell ember-calendar-intensity-${i}` });
 		}
-		legend.createEl('span', { text: 'More', cls: 'ember-legend-label' });
+		legend.createSpan({ text: 'More', cls: 'ember-legend-label' });
 	}
 
 	/**
 	 * Render peak activity times
 	 */
 	private renderPeakActivityTimes(container: HTMLElement, allHeatData: HeatData[]): void {
-		const section = container.createEl('div', { cls: 'ember-stats-section' });
+		const section = container.createDiv({ cls: 'ember-stats-section' });
 		section.createEl('h3', { text: 'Peak activity times' });
 
 		// Group activity by hour of day (0-23)
-		const hourlyActivity = new Array(24).fill(0);
+		const hourlyActivity = new Array<number>(24).fill(0);
 
 		allHeatData.forEach(data => {
 			const date = new Date(data.metrics.lastAccessed);
@@ -521,12 +521,12 @@ export class StatisticsView extends ItemView {
 		const peakHour = hourlyActivity.indexOf(maxActivity);
 
 		// Create heatmap visualization
-		const heatmapContainer = section.createEl('div', { cls: 'ember-hourly-heatmap' });
+		const heatmapContainer = section.createDiv({ cls: 'ember-hourly-heatmap' });
 
 		hourlyActivity.forEach((activity, hour) => {
 			const intensity = activity === 0 ? 0 : Math.min(4, Math.ceil((activity / maxActivity) * 4));
 
-			const cell = heatmapContainer.createEl('div', {
+			const cell = heatmapContainer.createDiv({
 				cls: `ember-hourly-cell ember-hourly-intensity-${intensity}`,
 				attr: {
 					title: `${hour}:00 - ${activity} file${activity !== 1 ? 's' : ''} accessed`
@@ -535,7 +535,7 @@ export class StatisticsView extends ItemView {
 
 			// Add hour label for every 3 hours
 			if (hour % 3 === 0) {
-				cell.createEl('span', {
+				cell.createSpan({
 					cls: 'ember-hourly-label',
 					text: `${hour}`
 				});
@@ -543,7 +543,7 @@ export class StatisticsView extends ItemView {
 		});
 
 		// Peak time summary
-		const peakSummary = section.createEl('div', { cls: 'ember-peak-summary' });
+		const peakSummary = section.createDiv({ cls: 'ember-peak-summary' });
 		peakSummary.createEl('p', {
 			text: `Peak activity at ${peakHour}:00 with ${maxActivity} file${maxActivity !== 1 ? 's' : ''} accessed`
 		});

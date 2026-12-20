@@ -94,15 +94,15 @@ export class PopularFilesView extends ItemView {
 		container.empty();
 
 		// Add header
-		const header = container.createEl('div', { cls: 'ember-panel-header' });
+		const header = container.createDiv({ cls: 'ember-panel-header' });
 		header.createEl('h4', { text: 'Most popular files' });
-		header.createEl('div', {
+		header.createDiv({
 			cls: 'ember-panel-subtitle',
 			text: `Top ${this.settings.popularFilesCount} by access count`
 		});
 
 		// Add search input
-		const searchContainer = container.createEl('div', { cls: 'ember-search-container' });
+		const searchContainer = container.createDiv({ cls: 'ember-search-container' });
 		const searchInput = searchContainer.createEl('input', {
 			cls: 'ember-search-input',
 			type: 'text',
@@ -156,7 +156,7 @@ export class PopularFilesView extends ItemView {
 			const emptyText = this.searchQuery.trim()
 				? `No files match "${this.searchQuery}"`
 				: 'No files tracked yet. Start using Obsidian to build heat!';
-			container.createEl('div', {
+			container.createDiv({
 				cls: 'ember-empty-state',
 				text: emptyText
 			});
@@ -164,13 +164,13 @@ export class PopularFilesView extends ItemView {
 		}
 
 		// Create file list
-		const listEl = container.createEl('div', { cls: 'ember-file-list' });
+		const listEl = container.createDiv({ cls: 'ember-file-list' });
 
 		for (let i = 0; i < popularFiles.length; i++) {
 			const heatData = popularFiles[i];
 			const rank = i + 1;
 
-			const itemEl = listEl.createEl('div', { cls: 'ember-popular-file-item' });
+			const itemEl = listEl.createDiv({ cls: 'ember-popular-file-item' });
 
 			// Checkbox for batch operations (only in batch mode)
 			if (this.batchMode) {
@@ -191,13 +191,13 @@ export class PopularFilesView extends ItemView {
 			}
 
 			// Rank badge
-			itemEl.createEl('span', {
+			itemEl.createSpan({
 				cls: 'ember-rank-badge',
 				text: `${rank}`
 			});
 
 			// File name (clickable)
-			const fileNameEl = itemEl.createEl('div', { cls: 'ember-file-name' });
+			const fileNameEl = itemEl.createDiv({ cls: 'ember-file-name' });
 
 			const linkEl = fileNameEl.createEl('a', {
 				cls: 'ember-file-link',
@@ -210,24 +210,24 @@ export class PopularFilesView extends ItemView {
 			});
 
 			// Stats row
-			const statsEl = itemEl.createEl('div', { cls: 'ember-file-stats' });
+			const statsEl = itemEl.createDiv({ cls: 'ember-file-stats' });
 
 			// Access count
-			statsEl.createEl('span', {
+			statsEl.createSpan({
 				cls: 'ember-stat-item',
 				text: `${heatData.metrics.accessCount} views`
 			});
 
 			// Heat score
 			const heatLevel = this.heatManager.getHeatLevel(heatData.heatScore);
-			statsEl.createEl('span', {
+			statsEl.createSpan({
 				cls: `ember-heat-badge ${this.getHeatBadgeClass(heatLevel)}`,
 				text: `${Math.round(heatData.heatScore)}`
 			});
 
 			// Favorite indicator
 			if (heatData.metrics.isFavorite) {
-				statsEl.createEl('span', {
+				statsEl.createSpan({
 					cls: 'ember-favorite-indicator',
 					text: '★'
 				});
@@ -244,7 +244,7 @@ export class PopularFilesView extends ItemView {
 		}
 
 		// Add refresh timestamp
-		const footer = container.createEl('div', { cls: 'ember-panel-footer' });
+		const footer = container.createDiv({ cls: 'ember-panel-footer' });
 		footer.createEl('small', {
 			text: `Last updated: ${new Date().toLocaleTimeString()}`
 		});
@@ -314,7 +314,7 @@ export class PopularFilesView extends ItemView {
 		const existingFilters = container.querySelector('.ember-filter-controls');
 		if (existingFilters) existingFilters.remove();
 
-		const filterContainer = container.createEl('div', { cls: 'ember-filter-controls' });
+		const filterContainer = container.createDiv({ cls: 'ember-filter-controls' });
 
 		// Filter toggle button
 		const toggleButton = filterContainer.createEl('button', {
@@ -330,14 +330,14 @@ export class PopularFilesView extends ItemView {
 		// Active filter count badge
 		const activeFilterCount = this.getActiveFilterCount();
 		if (activeFilterCount > 0) {
-			filterContainer.createEl('span', {
+			filterContainer.createSpan({
 				cls: 'ember-filter-badge',
 				text: `${activeFilterCount}`
 			});
 		}
 
 		// Quick filter buttons
-		const quickFilters = filterContainer.createEl('div', { cls: 'ember-quick-filters' });
+		const quickFilters = filterContainer.createDiv({ cls: 'ember-quick-filters' });
 
 		this.createQuickFilterButton(quickFilters, 'Today', 'today');
 		this.createQuickFilterButton(quickFilters, 'This week', 'week');
@@ -385,10 +385,10 @@ export class PopularFilesView extends ItemView {
 	 * Render expanded filter panel
 	 */
 	private renderExpandedFilters(container: HTMLElement): void {
-		const panel = container.createEl('div', { cls: 'ember-filter-panel' });
+		const panel = container.createDiv({ cls: 'ember-filter-panel' });
 
 		// Folder filter
-		const folderGroup = panel.createEl('div', { cls: 'ember-filter-group' });
+		const folderGroup = panel.createDiv({ cls: 'ember-filter-group' });
 		folderGroup.createEl('label', { text: 'Folder path:', cls: 'ember-filter-label' });
 		const folderInput = folderGroup.createEl('input', {
 			type: 'text',
@@ -402,9 +402,9 @@ export class PopularFilesView extends ItemView {
 		});
 
 		// Heat range filter
-		const heatGroup = panel.createEl('div', { cls: 'ember-filter-group' });
+		const heatGroup = panel.createDiv({ cls: 'ember-filter-group' });
 		heatGroup.createEl('label', { text: 'Heat range:', cls: 'ember-filter-label' });
-		const heatRangeContainer = heatGroup.createEl('div', { cls: 'ember-filter-range' });
+		const heatRangeContainer = heatGroup.createDiv({ cls: 'ember-filter-range' });
 
 		const minInput = heatRangeContainer.createEl('input', {
 			type: 'number',
@@ -414,7 +414,7 @@ export class PopularFilesView extends ItemView {
 			attr: { min: '0', max: '100' }
 		});
 
-		heatRangeContainer.createEl('span', { text: ' - ' });
+		heatRangeContainer.createSpan({ text: ' - ' });
 
 		const maxInput = heatRangeContainer.createEl('input', {
 			type: 'number',
@@ -435,7 +435,7 @@ export class PopularFilesView extends ItemView {
 		});
 
 		// Date range filter
-		const dateGroup = panel.createEl('div', { cls: 'ember-filter-group' });
+		const dateGroup = panel.createDiv({ cls: 'ember-filter-group' });
 		dateGroup.createEl('label', { text: 'Date range:', cls: 'ember-filter-label' });
 		const dateSelect = dateGroup.createEl('select', {
 			cls: 'ember-filter-select',
@@ -512,7 +512,7 @@ export class PopularFilesView extends ItemView {
 	/**
 	 * Clear all filters
 	 */
-	private clearAllFilters(container: HTMLElement): void {
+	private clearAllFilters(_container: HTMLElement): void {
 		this.filterState = {
 			folderPath: '',
 			heatMin: 0,
@@ -532,7 +532,7 @@ export class PopularFilesView extends ItemView {
 		const existingControls = container.querySelector('.ember-batch-controls');
 		if (existingControls) existingControls.remove();
 
-		const controlsContainer = container.createEl('div', { cls: 'ember-batch-controls' });
+		const controlsContainer = container.createDiv({ cls: 'ember-batch-controls' });
 
 		// Batch mode toggle
 		const toggleButton = controlsContainer.createEl('button', {
@@ -549,13 +549,13 @@ export class PopularFilesView extends ItemView {
 		// Show action buttons only in batch mode
 		if (this.batchMode) {
 			// Selection counter
-			controlsContainer.createEl('span', {
+			controlsContainer.createSpan({
 				cls: 'ember-selection-counter',
 				text: `${this.selectedFiles.size} selected`
 			});
 
 			// Action buttons
-			const actionsContainer = controlsContainer.createEl('div', { cls: 'ember-batch-actions' });
+			const actionsContainer = controlsContainer.createDiv({ cls: 'ember-batch-actions' });
 
 			// Select all button
 			const selectAllBtn = actionsContainer.createEl('button', {

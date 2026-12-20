@@ -356,6 +356,15 @@ export interface HeatDataStore {
 }
 
 /**
+ * Shape of the plugin's data.json (settings and heat data share one file)
+ */
+export interface EmberPluginData {
+	settings?: Partial<EmberSettings>;
+	heatData?: HeatDataStore;
+	[key: string]: unknown;
+}
+
+/**
  * Backup metadata
  */
 export interface BackupMetadata {

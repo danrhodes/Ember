@@ -116,7 +116,7 @@ export class ExportImportManager {
 	}> {
 		try {
 			// Parse and validate JSON
-			const importData = JSON.parse(jsonString);
+			const importData = JSON.parse(jsonString) as ExportData;
 			const validationResult = this.validateImportData(importData);
 
 			if (!validationResult.valid) {
@@ -143,7 +143,7 @@ export class ExportImportManager {
 		} catch (error) {
 			return {
 				success: false,
-				message: `Import failed: ${error.message}`
+				message: `Import failed: ${error instanceof Error ? error.message : String(error)}`
 			};
 		}
 	}
@@ -252,7 +252,7 @@ export class ExportImportManager {
 	async createBackup(): Promise<string> {
 		const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
 		const backupFileName = `heat-data-backup-${timestamp}.json`;
-		const backupPath = `.obsidian/plugins/ember/${backupFileName}`;
+		const backupPath = `${this.plugin.manifest.dir ?? `${this.plugin.app.vault.configDir}/plugins/ember`}/${backupFileName}`;
 
 		const exportData = this.exportToJSON();
 
@@ -261,7 +261,7 @@ export class ExportImportManager {
 			return backupPath;
 		} catch (error) {
 			console.error('Ember: Failed to create backup:', error);
-			throw new Error('Failed to create backup');
+			throw new Error('Failed to create backup', { cause: error });
 		}
 	}
 
@@ -275,7 +275,7 @@ export class ExportImportManager {
 	downloadFile(content: string, filename: string, mimeType = 'application/json'): void {
 		const blob = new Blob([content], { type: mimeType });
 		const url = URL.createObjectURL(blob);
-		const link = document.createElement('a');
+		const link = createEl('a');
 		link.href = url;
 		link.download = filename;
 		link.click();
